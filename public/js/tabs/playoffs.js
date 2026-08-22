@@ -1,0 +1,174 @@
+import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+import { db } from "../firebase-init.js";
+import { resolveBracket, placeLabel, slotLabel, bracketEdges, BRACKET_TEMPLATE } from "../bracketEngine.js";
+
+const TEMPLATE_BY_ID = Object.fromEntries(BRACKET_TEMPLATE.map((g) => [g.id, g]));
+const EDGES = bracketEdges();
+
+// Visual column layout for the bracket tree. This is grouped by true
+// dependency depth, not by NFL week - G13/G14 (the immediate placement-path
+// games) share a week with games several rounds further downstream (G19/G20),
+// so laying columns out by week would make some connector lines jump
+// backwards. Ordered within each column so the games that feed into each
+// other end up roughly near each other (AFC games, then NFC games, then the
+// 9th-12th consolation track last).
+const BRACKET_COLUMNS = [
+  { label: "Round 1", ids: ["G1", "G2", "G3", "G4"] },
+  { label: "Round 2", ids: ["G5", "G6", "G13", "G7", "G8", "G14"] },
+  { label: "Round 3", ids: ["G9", "G11", "G10", "G12", "G19", "G20"] },
+  { label: "Final Round", ids: ["G15", "G16", "G17", "G18"] },
+];
+
+async function loadBracketData(id) {
+  const snap = await getDoc(doc(db, "brackets", id));
+  return snap.exists() ? snap.data() : { seeds: {}, games: {} };
+}
+
+export async function renderPlayoffs() {
+  return `
+    <h1>Playoff Brackets</h1>
+    <p class="page-lede">Winner's &amp; Loser's bracket, updated live by the commissioner. Seeds go in once, and the rest of the bracket &mdash; and the final standings &mdash; fills in on its own as scores come in.</p>
+    <div class="tabs" style="background:none;padding:0;margin-bottom:18px;border-bottom:1px solid var(--line);" id="bracket-tabs">
+      <a href="#" data-bracket="winners" class="active" style="color:var(--navy);">Winner's Bracket</a>
+      <a href="#" data-bracket="losers" style="color:var(--navy);">Loser's Bracket</a>
+    </div>
+    <div class="panel" id="bracket-view"><div class="loading">Loading bracket...</div></div>
+  `;
+}
+
+function placesBadge(tpl) {
+  if (!tpl.places) return "";
+  const [a, b] = tpl.places;
+  return `<div class="bracket-places-badge">${placeLabel(a)} &amp; ${placeLabel(b)} Place</div>`;
+}
+
+function gameBoxHtml(g, bracketId) {
+  const tpl = TEMPLATE_BY_ID[g.id];
+  const nameA = g.teamA ? g.teamA.name : slotLabel(bracketId, tpl.a);
+  const nameB = g.teamB ? g.teamB.name : slotLabel(bracketId, tpl.b);
+  const winA = g.winner && g.teamA && g.winner.seedKey === g.teamA.seedKey;
+  const winB = g.winner && g.teamB && g.winner.seedKey === g.teamB.seedKey;
+  return `
+    <div class="bracket-node" data-game="${g.id}">
+      ${placesBadge(tpl)}
+      <div class="bracket-matchup">
+        <div class="bracket-team ${winA ? "winner" : ""} ${!g.teamA ? "tbd" : ""}" data-slot="a"><span>${nameA}</span>${g.scoreA !== "" ? `<span class="score">${g.scoreA}</span>` : ""}</div>
+        <div class="bracket-team ${winB ? "winner" : ""} ${!g.teamB ? "tbd" : ""}" data-slot="b"><span>${nameB}</span>${g.scoreB !== "" ? `<span class="score">${g.scoreB}</span>` : ""}</div>
+      </div>
+      <div class="bracket-node-week">Week ${tpl.week}</div>
+    </div>
+  `;
+}
+
+function renderBracketView(resolved, seeds, bracketId) {
+  const hasAnySeed = Object.values(seeds || {}).some(Boolean);
+  const templateNote = hasAnySeed
+    ? ""
+    : `<div class="bracket-empty">This is the bracket format, shown with placeholder seed slots. The commissioner can enter seeds from the Commissioner page and every matchup below will fill in on its own.</div>`;
+
+  const gamesById = Object.fromEntries(resolved.games.map((g) => [g.id, g]));
+
+  const columnsHtml = BRACKET_COLUMNS.map(
+    (col) => `
+      <div class="bracket-col">
+        <div class="bracket-round-title">${col.label}</div>
+        <div class="bracket-col-nodes">
+          ${col.ids.map((id) => gameBoxHtml(gamesById[id], bracketId)).join("")}
+        </div>
+      </div>
+    `
+  ).join("");
+
+  const standingsHtml = resolved.standings.length
+    ? `
+      <h3 style="margin:18px 0 8px;color:var(--navy);font-size:1rem;">Final Standings</h3>
+      <table class="simple">
+        <thead><tr><th>Place</th><th>Owner</th></tr></thead>
+        <tbody>${resolved.standings.map((s) => `<tr><td>${placeLabel(s.place)}</td><td>${s.name}</td></tr>`).join("")}</tbody>
+      </table>
+    `
+    : "";
+
+  return `
+    ${templateNote}
+    <div class="bracket-scroll">
+      <div class="bracket-tree" id="bracket-tree">
+        <svg class="bracket-lines" id="bracket-lines"></svg>
+        ${columnsHtml}
+      </div>
+    </div>
+    ${standingsHtml}
+  `;
+}
+
+// Draws the gold connector lines between a game box and whatever game(s) it
+// feeds into, using measured DOM positions rather than fixed CSS math - the
+// bracket isn't a clean power-of-two tree (byes, a 3-way placement split),
+// so pixel-measuring after layout is far more robust than trying to hand-
+// tune flexbox spacing to line up every parent/child pair.
+function drawBracketLines() {
+  const container = document.getElementById("bracket-tree");
+  const svg = document.getElementById("bracket-lines");
+  if (!container || !svg) return;
+
+  const containerRect = container.getBoundingClientRect();
+  svg.setAttribute("width", container.scrollWidth);
+  svg.setAttribute("height", container.scrollHeight);
+  svg.innerHTML = "";
+
+  EDGES.forEach((edge) => {
+    const fromEl = container.querySelector(`[data-game="${edge.from}"]`);
+    const toEl = container.querySelector(`[data-game="${edge.to}"] [data-slot="${edge.slot}"]`);
+    if (!fromEl || !toEl) return;
+
+    const fromRect = fromEl.getBoundingClientRect();
+    const toRect = toEl.getBoundingClientRect();
+
+    const startX = fromRect.right - containerRect.left + container.scrollLeft;
+    const startY = fromRect.top + fromRect.height / 2 - containerRect.top + container.scrollTop;
+    const endX = toRect.left - containerRect.left + container.scrollLeft;
+    const endY = toRect.top + toRect.height / 2 - containerRect.top + container.scrollTop;
+    const midX = startX + (endX - startX) / 2;
+
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", `M ${startX},${startY} H ${midX} V ${endY} H ${endX}`);
+    path.setAttribute("class", "bracket-line");
+    svg.appendChild(path);
+  });
+}
+
+let resizeHandler = null;
+
+export async function afterRenderPlayoffs() {
+  const tabs = document.querySelectorAll("#bracket-tabs a");
+  const view = document.getElementById("bracket-view");
+
+  async function show(id) {
+    view.innerHTML = `<div class="loading">Loading bracket...</div>`;
+    const data = await loadBracketData(id);
+    const resolved = resolveBracket(data.seeds, data.games, id);
+    view.innerHTML = renderBracketView(resolved, data.seeds, id);
+    // Wait a frame so the browser has actually laid out the new nodes
+    // before we measure them.
+    requestAnimationFrame(() => requestAnimationFrame(drawBracketLines));
+  }
+
+  tabs.forEach((a) => {
+    a.addEventListener("click", (e) => {
+      e.preventDefault();
+      tabs.forEach((t) => t.classList.remove("active"));
+      a.classList.add("active");
+      show(a.dataset.bracket);
+    });
+  });
+
+  if (resizeHandler) window.removeEventListener("resize", resizeHandler);
+  let resizeTimer = null;
+  resizeHandler = () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(drawBracketLines, 150);
+  };
+  window.addEventListener("resize", resizeHandler);
+
+  await show("winners");
+}

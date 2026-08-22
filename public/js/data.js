@@ -1,0 +1,263 @@
+// Static league config: links that don't change week to week. Team rosters,
+// survivor picks, and payments live in Firestore (see firebase-init.js +
+// the tab modules) since those change over the season.
+
+export const ESPN_LEAGUES = {
+  AFC: { leagueId: "6562114", url: "https://fantasy.espn.com/football/league?leagueId=6562114" },
+  NFC: { leagueId: "98160704", url: "https://fantasy.espn.com/football/league?leagueId=98160704" },
+};
+
+// Survivor League runs on a computed schedule instead of anything the
+// commissioner has to set up in the app - Week 1's Sunday is the only thing
+// that needs touching, once a year, right here in the code.
+export const SURVIVOR_SEASON_START_SUNDAY = "2026-09-13"; // 2026 NFL Week 1 Sunday
+export const SURVIVOR_TOTAL_WEEKS = 18; // full NFL regular season
+
+// Draft date/time (America/Chicago), for the Home tab countdown. Update
+// once a year alongside the Survivor season start above.
+export const DRAFT_DATE = "2026-09-09";
+export const DRAFT_HOUR = 20; // 8:00 PM Central
+export const DRAFT_MINUTE = 0;
+
+// Past champions for the Home tab. 2019-2022 are the real championship-game
+// results, pulled from the league's Game Log (see recordBookDefaults.js for
+// how). 2023-2025 aren't recoverable from that source data (no finish/seed
+// markers those years) - swap in the real winner/runner-up/score for those
+// whenever you have them handy.
+export const PAST_CHAMPIONS = [
+  { year: 2025, teamA: "Champion TBD", scoreA: "–", teamB: "Runner-Up TBD", scoreB: "–" },
+  { year: 2024, teamA: "Champion TBD", scoreA: "–", teamB: "Runner-Up TBD", scoreB: "–" },
+  { year: 2023, teamA: "Champion TBD", scoreA: "–", teamB: "Runner-Up TBD", scoreB: "–" },
+  { year: 2022, teamA: "Mason Biberstein", scoreA: "114.8", teamB: "Mike McGrath", scoreB: "103.1" },
+  { year: 2021, teamA: "Alex Burtin", scoreA: "169.8", teamB: "Johnny Saliba", scoreB: "123.3" },
+  { year: 2020, teamA: "Michael Coghlin", scoreA: "149.7", teamB: "Michael Albright", scoreB: "121.4" },
+];
+
+// Survivor League winners by year, shown as bubbles above the pick form on
+// the Survivor League tab. Pulled directly from each year's "Survivor Pool"
+// tab in the old spreadsheet (Aug 2026) - most years end in an explicit
+// standings block ("First Place = 7 Points", etc.) or an inline "(1st)" /
+// "(2nd)" / "(3rd)" marker next to the winning pick, which is what's
+// reflected in `standings` below. 2023 is the exception: that year's sheet
+// has the same standings template as the others, but it was never filled
+// in (every place is blank), so there's no way to recover a winner from it -
+// left as TBD until you can confirm who won. 2024 and 2025 aren't in the
+// spreadsheet at all yet.
+export const SURVIVOR_HISTORY = [
+  { year: 2025, winner: "Winner TBD" },
+  { year: 2024, winner: "Winner TBD" },
+  { year: 2023, winner: "TBD (not recorded)" },
+  {
+    year: 2022,
+    winner: "Johnny Saliba",
+    standings: [
+      { place: 2, name: "Jeremy Latronica" },
+      { place: 3, name: "Nick Janusz" },
+      { place: 4, name: "Donald Smith" },
+      { place: 5, name: "TJ Clark" },
+    ],
+  },
+  {
+    year: 2021,
+    winner: "Donald Smith",
+    standings: [
+      { place: 2, name: "Jay Turnipseed" },
+      { place: 3, name: "Matt Denning" },
+    ],
+  },
+  {
+    year: 2020,
+    winner: "Donald Smith",
+    standings: [
+      { place: 3, name: "Nick Janusz & Matt Denning (tied)" },
+      { place: 5, name: "Johnny Saliba & Mike McGrath (tied)" },
+    ],
+  },
+  {
+    year: 2019,
+    winner: "Jeremy Latronica",
+    standings: [
+      { place: 2, name: "Donald Smith" },
+      { place: 3, name: "Mason Biberstein" },
+      { place: 4, name: "Greg MacDonald" },
+    ],
+  },
+];
+
+// The 32 real NFL teams, for the Survivor League pick dropdown. Survivor no
+// longer has anything to do with ESPN/fantasy teams - members pick a real
+// NFL team they think will win that week.
+export const NFL_TEAMS = [
+  { id: "ari", name: "Arizona Cardinals" },
+  { id: "atl", name: "Atlanta Falcons" },
+  { id: "bal", name: "Baltimore Ravens" },
+  { id: "buf", name: "Buffalo Bills" },
+  { id: "car", name: "Carolina Panthers" },
+  { id: "chi", name: "Chicago Bears" },
+  { id: "cin", name: "Cincinnati Bengals" },
+  { id: "cle", name: "Cleveland Browns" },
+  { id: "dal", name: "Dallas Cowboys" },
+  { id: "den", name: "Denver Broncos" },
+  { id: "det", name: "Detroit Lions" },
+  { id: "gb", name: "Green Bay Packers" },
+  { id: "hou", name: "Houston Texans" },
+  { id: "ind", name: "Indianapolis Colts" },
+  { id: "jax", name: "Jacksonville Jaguars" },
+  { id: "kc", name: "Kansas City Chiefs" },
+  { id: "lac", name: "Los Angeles Chargers" },
+  { id: "lar", name: "Los Angeles Rams" },
+  { id: "lv", name: "Las Vegas Raiders" },
+  { id: "mia", name: "Miami Dolphins" },
+  { id: "min", name: "Minnesota Vikings" },
+  { id: "ne", name: "New England Patriots" },
+  { id: "no", name: "New Orleans Saints" },
+  { id: "nyg", name: "New York Giants" },
+  { id: "nyj", name: "New York Jets" },
+  { id: "phi", name: "Philadelphia Eagles" },
+  { id: "pit", name: "Pittsburgh Steelers" },
+  { id: "sea", name: "Seattle Seahawks" },
+  { id: "sf", name: "San Francisco 49ers" },
+  { id: "tb", name: "Tampa Bay Buccaneers" },
+  { id: "ten", name: "Tennessee Titans" },
+  { id: "was", name: "Washington Commanders" },
+];
+
+// Record Book categories. Each lives in Firestore at recordbook/{key} as
+// { rows: [...] } with the columns below; the commissioner edits rows
+// directly on the Record Book page (no more spreadsheet).
+export const RECORD_BOOK_CATEGORIES = [
+  {
+    key: "weeklyAverages",
+    title: "Weekly Averages",
+    sub: "Per-week scoring averages",
+    columns: [
+      { key: "owner", label: "Owner" },
+      { key: "avgFor", label: "Avg Points For" },
+      { key: "avgAgainst", label: "Avg Points Against" },
+    ],
+  },
+  {
+    key: "allTimeStats",
+    title: "All-Time Stats",
+    sub: "Career totals across every season",
+    columns: [
+      { key: "owner", label: "Owner" },
+      { key: "wins", label: "Wins" },
+      { key: "losses", label: "Losses" },
+      { key: "ties", label: "Ties" },
+      { key: "pointsFor", label: "Points For" },
+      { key: "pointsAgainst", label: "Points Against" },
+      { key: "championships", label: "Championships" },
+    ],
+  },
+  {
+    key: "endOfYearStandings",
+    title: "End of Year Standings",
+    sub: "Final standings by season",
+    columns: [
+      { key: "year", label: "Year" },
+      { key: "champion", label: "Champion" },
+      { key: "runnerUp", label: "2nd Place" },
+      { key: "third", label: "3rd Place" },
+      { key: "last", label: "Last Place" },
+    ],
+  },
+  {
+    key: "teamInquiry",
+    title: "Team Inquiry",
+    sub: "Look up any team's season-by-season history",
+    searchable: "owner",
+    columns: [
+      { key: "year", label: "Year" },
+      { key: "owner", label: "Owner" },
+      { key: "team", label: "Team Name" },
+      { key: "record", label: "Record" },
+      { key: "pointsFor", label: "Points For" },
+      { key: "pointsAgainst", label: "Points Against" },
+      { key: "finish", label: "Finish" },
+    ],
+  },
+  {
+    key: "headToHeadInquiry",
+    title: "Head to Head Inquiry",
+    sub: "Any two owners, matchup history",
+    h2h: true,
+    columns: [
+      { key: "ownerA", label: "Owner A" },
+      { key: "ownerB", label: "Owner B" },
+      { key: "aWins", label: "A Wins" },
+      { key: "bWins", label: "B Wins" },
+      { key: "ties", label: "Ties" },
+    ],
+  },
+  {
+    key: "regularSeasonRecords",
+    title: "Regular Season Records",
+    sub: "Top 10 all-time, per record type",
+  },
+  {
+    key: "playoffRecordBook",
+    title: "Playoff Record Book",
+    sub: "Top 10 all-time, per record type",
+  },
+  {
+    key: "h2hMatrix",
+    title: "H2H Matrix",
+    sub: "Every owner vs. every owner",
+    h2h: true,
+    columns: [
+      { key: "ownerA", label: "Owner A" },
+      { key: "ownerB", label: "Owner B" },
+      { key: "aWins", label: "A Wins" },
+      { key: "bWins", label: "B Wins" },
+      { key: "ties", label: "Ties" },
+    ],
+  },
+  {
+    key: "draftSpotStats",
+    title: "Draft Spot Stats",
+    sub: "How each draft slot has performed",
+    columns: [
+      { key: "slot", label: "Draft Slot" },
+      { key: "appearances", label: "Times Drafted From" },
+      { key: "avgFinish", label: "Avg Finish" },
+      { key: "championships", label: "Championships" },
+    ],
+  },
+];
+
+// Starting roster for publicConfig/teams, taken from your Database sheet's
+// "2025 Divisions" tab (owner/division groupings) joined with each owner's
+// real team name from ESPN. There's no live sync anymore (that needed Cloud
+// Functions) - the commissioner edits this list straight from the Admin
+// page, and it only needs touching once a year when the season resets.
+export const DEFAULT_TEAMS = [
+  // AFC Division 1
+  { id: "6562114-1", name: "Jayden's Juggernauts", owner: "Mason Biberstein", conference: "AFC", division: "AFC Division 1" },
+  { id: "6562114-10", name: "AARP All-Stars", owner: "Michael Albright", conference: "AFC", division: "AFC Division 1" },
+  { id: "6562114-9", name: "St. Louis Rams", owner: "Alex Burtin", conference: "AFC", division: "AFC Division 1" },
+  { id: "6562114-7", name: "Jeremy's Supreme Team", owner: "Jeremy Latronica", conference: "AFC", division: "AFC Division 1" },
+  { id: "6562114-13", name: "Pack Yo' Bags", owner: "Nick Janusz", conference: "AFC", division: "AFC Division 1" },
+  { id: "6562114-12", name: "Motor City Kitties", owner: "Zach Shepherd", conference: "AFC", division: "AFC Division 1" },
+  // AFC Division 2
+  { id: "6562114-3", name: "The Big Nashtys", owner: "Nash O'Fallon", conference: "AFC", division: "AFC Division 2" },
+  { id: "6562114-2", name: "The Billable Bowers", owner: "Michael Riedl", conference: "AFC", division: "AFC Division 2" },
+  { id: "6562114-5", name: "Heater Bean", owner: "Jacob Johnson", conference: "AFC", division: "AFC Division 2" },
+  { id: "6562114-11", name: "Chucky McGarth", owner: "Mike McGrath", conference: "AFC", division: "AFC Division 2" },
+  { id: "6562114-8", name: "Less is Moore", owner: "Johnny Saliba", conference: "AFC", division: "AFC Division 2" },
+  { id: "6562114-6", name: "The Phreedom Fighters", owner: "TJ Clark", conference: "AFC", division: "AFC Division 2" },
+  // NFC Division 3
+  { id: "98160704-4", name: "All Mahomes Are In The Hamptons", owner: "Greg MacDonald", conference: "NFC", division: "NFC Division 3" },
+  { id: "98160704-6", name: "Just hit the 2nd Bowers", owner: "Ryan Stagg", conference: "NFC", division: "NFC Division 3" },
+  { id: "98160704-9", name: "Chris's Cool Team", owner: "Chris Bernosky", conference: "NFC", division: "NFC Division 3" },
+  { id: "98160704-11", name: "EVIL J0RDAN", owner: "Jordan Cook", conference: "NFC", division: "NFC Division 3" },
+  { id: "98160704-7", name: "ShowMe Your TDs", owner: "Alex Hines", conference: "NFC", division: "NFC Division 3" },
+  { id: "98160704-5", name: "In Mahomes We Trust", owner: "Matt Denning", conference: "NFC", division: "NFC Division 3" },
+  // NFC Division 4
+  { id: "98160704-1", name: "Grab tha Beaver", owner: "Jay Turnipseed", conference: "NFC", division: "NFC Division 4" },
+  { id: "98160704-8", name: "The Pharmer Don", owner: "Donald Smith", conference: "NFC", division: "NFC Division 4" },
+  { id: "98160704-10", name: "Rudoll The Red Zone Reindeer", owner: "Gavin Rudoll", conference: "NFC", division: "NFC Division 4" },
+  { id: "98160704-12", name: "My Ball Zach Ertz", owner: "Michael Coghlin", conference: "NFC", division: "NFC Division 4" },
+  { id: "98160704-3", name: "Hot Goffee", owner: "Grant Earwood", conference: "NFC", division: "NFC Division 4" },
+  { id: "98160704-2", name: "Big Wick Swingin", owner: "Ross Wicklund", conference: "NFC", division: "NFC Division 4" },
+];

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Alphas Fantasy Football</title>
+<link rel="icon" href="assets/pike-crest.png" />
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+
+<header class="site-header">
+  <div class="brand">
+    <img src="assets/pike-crest.png" alt="PIKE" class="brand-shield" />
+    <div class="brand-text">
+      <span class="brand-title">Alphas Fantasy Football</span>
+      <span class="brand-sub">League Hub</span>
+    </div>
+    <a href="#admin" class="commissioner-btn">Commissioner</a>
+  </div>
+  <nav class="tabs" id="tabs">
+    <a href="#home" data-tab="home">Home</a>
+    <a href="#survivor" data-tab="survivor">Survivor League</a>
+    <a href="#season" data-tab="season">Current Season</a>
+    <a href="#playoffs" data-tab="playoffs">Playoff Brackets</a>
+    <a href="#recordbook" data-tab="recordbook">Record Book</a>
+    <a href="#playerprofiles" data-tab="playerprofiles">Player Profiles</a>
+    <a href="#rules" data-tab="rules">League Rules</a>
+    <a href="#payments" data-tab="payments">Payment Tracker</a>
+  </nav>
+</header>
+
+<main id="app" class="app"></main>
+
+<footer class="site-footer">
+  <span>Alphas Fantasy Football</span>
+</footer>
+
+<template id="tpl-bubble">
+  <a class="bubble" target="_blank" rel="noopener">
+    <span class="bubble-title"></span>
+    <span class="bubble-sub"></span>
+  </a>
+</template>
+
+<script type="module" src="js/firebase-init.js"></script>
+<script type="module" src="js/data.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

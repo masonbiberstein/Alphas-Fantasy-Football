@@ -1,0 +1,134 @@
+import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+import { db } from "../firebase-init.js";
+import { DEFAULT_TEAMS } from "../data.js";
+import { DEFAULT_RECORD_BOOK, trophyEmoji, championshipsFor } from "../recordBookDefaults.js";
+
+function initials(name) {
+  const parts = String(name || "").trim().split(/\s+/);
+  return parts
+    .map((p) => p[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+}
+
+function careerRow(owner) {
+  return (DEFAULT_RECORD_BOOK.allTimeStats || []).find((r) => r.owner === owner);
+}
+
+function seasonsFor(owner) {
+  return (DEFAULT_RECORD_BOOK.teamInquiry || []).filter((r) => r.owner === owner).sort((a, b) => a.year - b.year);
+}
+
+function fmtNum(n) {
+  return typeof n === "number" ? n.toFixed(1) : n ?? "";
+}
+
+function seasonLogHtml(seasons) {
+  if (!seasons.length) return `<p class="page-lede" style="margin:0;">No season history recorded yet.</p>`;
+  const rows = seasons
+    .map(
+      (s) => `
+        <tr>
+          <td>${s.year}</td>
+          <td>${s.record || ""}</td>
+          <td>${fmtNum(s.pointsFor)}</td>
+          <td>${fmtNum(s.pointsAgainst)}</td>
+          <td>${s.finish ? `${s.finish}${ordinalSuffix(s.finish)}` : ""}</td>
+        </tr>
+      `
+    )
+    .join("");
+  return `
+    <table class="simple">
+      <thead><tr><th>Year</th><th>Record</th><th>Points For</th><th>Points Against</th><th>Finish</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+}
+
+function ordinalSuffix(n) {
+  const v = n % 100;
+  if (v >= 11 && v <= 13) return "th";
+  switch (n % 10) {
+    case 1:
+      return "st";
+    case 2:
+      return "nd";
+    case 3:
+      return "rd";
+    default:
+      return "th";
+  }
+}
+
+function profileCardHtml(team) {
+  const owner = team.owner;
+  const career = careerRow(owner);
+  const seasons = seasonsFor(owner);
+  const champs = championshipsFor(owner);
+  const trophy = trophyEmoji(champs);
+
+  const record = career ? `${career.wins}-${career.losses}${career.ties ? `-${career.ties}` : ""}` : "&mdash;";
+
+  return `
+    <details class="pp-card" data-pp-owner="${owner}">
+      <summary>
+        <span class="pp-avatar">${initials(owner)}</span>
+        <span class="pp-name-wrap">
+          <span class="pp-name">${owner}${trophy ? ` <span class="pp-trophy">${trophy}</span>` : ""}</span>
+          <span class="pp-team">${team.team || ""}</span>
+        </span>
+        <span class="pp-record">${record}</span>
+      </summary>
+      <div class="pp-body">
+        <div class="pp-pill">${seasons.length} Season${seasons.length === 1 ? "" : "s"} Played</div>
+
+        <div class="pp-section">
+          <div class="pp-section-title">Career Totals</div>
+          <table class="simple">
+            <thead><tr><th>Record</th><th>Points For</th><th>Points Against</th><th>Championships</th></tr></thead>
+            <tbody>
+              <tr>
+                <td>${record}</td>
+                <td>${career ? fmtNum(career.pointsFor) : "&mdash;"}</td>
+                <td>${career ? fmtNum(career.pointsAgainst) : "&mdash;"}</td>
+                <td>${champs}${trophy ? ` ${trophy}` : ""}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pp-section">
+          <div class="pp-section-title">Season Log</div>
+          ${seasonLogHtml(seasons)}
+        </div>
+      </div>
+    </details>
+  `;
+}
+
+export async function renderPlayerProfiles() {
+  return `
+    <h1>Player Profiles</h1>
+    <p class="page-lede">Every owner in the league &mdash; career record, championships, and season-by-season history.</p>
+    <div id="pp-root"><div class="loading">Loading...</div></div>
+  `;
+}
+
+export async function afterRenderPlayerProfiles() {
+  const root = document.getElementById("pp-root");
+  const teamsSnap = await getDoc(doc(db, "publicConfig", "teams"));
+  const teams = (teamsSnap.exists() && teamsSnap.data().teams) || DEFAULT_TEAMS;
+
+  // One card per owner (an owner could technically have more than one team
+  // doc across a re-draft, but the roster is always one team per owner).
+  const byOwner = new Map();
+  teams.forEach((t) => {
+    if (!byOwner.has(t.owner)) byOwner.set(t.owner, t);
+  });
+  const sortedOwners = [...byOwner.values()].sort((a, b) => a.owner.localeCompare(b.owner));
+
+  root.innerHTML = `<div class="pp-accordion">${sortedOwners.map(profileCardHtml).join("")}</div>`;
+}

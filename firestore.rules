@@ -1,0 +1,89 @@
+rules_version = '2';
+
+// This site runs on the free Spark plan - no Cloud Functions, so these
+// rules are the only thing enforcing the Survivor League "hidden until
+// Sunday noon CST" requirement and gating commissioner-only actions.
+// `request.time` below is Firestore's own server clock, not anything the
+// browser can fake, so the deadline gating is still trustworthy even
+// though everything else is a direct client write.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email == "masonbiberstein@gmail.com";
+    }
+
+    // Survivor League needs no commissioner setup step - the week ->
+    // deadline schedule is just computed here from a single constant
+    // (Week 1's Sunday), the same constant kept in public/js/data.js.
+    // Update both once a year when the season resets.
+    function seasonStartSunday() {
+      return timestamp.date(2026, 9, 13);
+    }
+
+    // "Sunday noon Central" expressed as a fixed UTC-5 (CDT) offset, so the
+    // computed deadline never lands LATER than the true noon-Central
+    // wall-clock time even during Standard Time (CST) weeks - worst case
+    // it locks ~1hr early, which just means picks lock a little sooner,
+    // never later or leakier.
+    function weekDeadline(week) {
+      return seasonStartSunday() + duration.value((int(week) - 1) * 7, 'd') + duration.value(17, 'h');
+    }
+
+    function pastDeadline(week) {
+      return request.time >= weekDeadline(week);
+    }
+
+    // Team/division roster & other static public config. Safe for anyone
+    // to read; only the commissioner can write.
+    match /publicConfig/{doc} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Masked "who has submitted" marker for the Survivor board - always
+    // readable (it never contains a team choice), writable by anyone
+    // before that week's deadline (this is the no-login "type your name"
+    // design, same trust level as the pick itself).
+    match /survivorSubmissions/{week}/entries/{participantId} {
+      allow read: if true;
+      allow create, update: if !pastDeadline(week);
+      allow delete: if isAdmin();
+    }
+
+    // The actual Survivor pick. Unreadable by anyone but the commissioner
+    // until the week's deadline passes - this is what keeps picks genuinely
+    // hidden, not just hidden in the UI.
+    match /survivorPicks/{week}/entries/{participantId} {
+      allow read: if isAdmin() || pastDeadline(week);
+      allow create: if isAdmin() || (!pastDeadline(week) && request.resource.data.result == "pending");
+      // Anyone can still change their own pick before the deadline (as long
+      // as they're not touching `result`); only the commissioner can set a
+      // result (win/loss/tie) after games are final.
+      allow update: if isAdmin() || (!pastDeadline(week) && request.resource.data.result == resource.data.result);
+      allow delete: if isAdmin();
+    }
+
+    // Elimination status. No team info lives here, so it's always safe to
+    // read publicly. Only the commissioner marks someone eliminated.
+    match /survivorStatus/{participantId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Payment tracker - everyone can see who owes/has paid; only the
+    // commissioner updates it.
+    match /payments/{participantId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Playoff brackets (Winner's / Loser's), edited from the Commissioner
+    // page. Always public to view; only the commissioner updates the games.
+    match /brackets/{bracketId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+  }
+}
