@@ -4,3 +4,4 @@ firebase-debug.log
 firebase-debug.*.log
 .DS_Store
 *.local
+_to_delete/
