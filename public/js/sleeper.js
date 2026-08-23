@@ -17,11 +17,55 @@
 
 import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 import { db } from "./firebase-init.js";
-import { SLEEPER_LEAGUES, SLEEPER_OWNER_MAP_SEED } from "./data.js";
+import { SLEEPER_LEAGUES, SLEEPER_OWNER_MAP_SEED, DEFAULT_TEAMS } from "./data.js";
 
 const API = "https://api.sleeper.app/v1";
 const CDN_AVATAR = "https://sleepercdn.com/avatars/thumbs";
 const TTL_MS = 60 * 1000; // 60s: fresh enough for a live scoreboard, easy on the API
+
+// --- auto-mapping: infer the real member from a Sleeper account ---------------
+// Sleeper handles are cryptic, but a manager's TEAM name usually matches the
+// team name we already have for them on the roster. That gives us a
+// high-confidence auto-link the moment someone joins, with no commissioner
+// action. The persisted Firestore map always overrides these guesses.
+
+const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const stripThe = (n) => n.replace(/^the/, ""); // "The Big Nashtys" ~ "Big Nashtys"
+const ROSTER_EXACT = new Map(DEFAULT_TEAMS.filter((t) => t.name).map((t) => [norm(t.name), t.owner]));
+const ROSTER_STRIPPED = new Map(
+  DEFAULT_TEAMS.filter((t) => t.name).map((t) => [stripThe(norm(t.name)), t.owner])
+);
+
+// High confidence: a string (a Sleeper team name, or a handle that IS the team
+// name like "TheBigNashtys") matches a known roster team, exactly or ignoring a
+// leading "The". Safe to apply live — the fixed roster makes collisions
+// vanishingly unlikely.
+export function autoMatchOwnerByTeamName(str) {
+  const n = norm(str);
+  if (!n) return null;
+  if (ROSTER_EXACT.has(n)) return ROSTER_EXACT.get(n);
+  const s = stripThe(n);
+  if (s.length >= 5 && ROSTER_STRIPPED.has(s)) return ROSTER_STRIPPED.get(s);
+  return null;
+}
+
+// Broader guess for the commissioner editor: try the team-name match on both the
+// team name(s) AND the handle, then fall back to a last-name token match against
+// the candidate owners. Returns { name, confidence } or null. Medium-confidence
+// guesses are only ever SUGGESTED in the editor, never auto-applied to public pages.
+export function suggestOwner({ displayName = "", teamNames = [] } = {}, candidateNames = []) {
+  for (const str of [...teamNames, displayName]) {
+    const hit = autoMatchOwnerByTeamName(str);
+    if (hit) return { name: hit, confidence: "high" };
+  }
+  const hay = norm(displayName) + " " + teamNames.map(norm).join(" ");
+  for (const name of candidateNames) {
+    const parts = String(name).toLowerCase().trim().split(/\s+/);
+    const last = norm(parts[parts.length - 1]);
+    if (last.length >= 4 && hay.includes(last)) return { name, confidence: "medium" };
+  }
+  return null;
+}
 
 // --- tiny cached fetch --------------------------------------------------------
 
@@ -137,9 +181,14 @@ export async function getAllTeams() {
   ]);
   const teams = snaps.flatMap((s) => s.teams);
   for (const t of teams) {
-    t.canonicalOwner = t.ownerId ? ownerMap[t.ownerId] || null : null;
-    // What we actually show as the "owner" label: the mapped real name if we
-    // have it, else the Sleeper team name, else a placeholder.
+    const mapped = t.ownerId ? ownerMap[t.ownerId] || null : null;
+    // Fall back to a high-confidence team-name auto-match so a new joiner links
+    // to their history immediately, before the commissioner touches anything.
+    const auto = !mapped && t.teamName ? autoMatchOwnerByTeamName(t.teamName) : null;
+    t.canonicalOwner = mapped || auto || null;
+    t.autoMapped = !mapped && !!auto; // true = inferred, not commissioner-confirmed
+    // What we actually show as the "owner" label: the mapped/auto real name if
+    // we have it, else the Sleeper team name, else a placeholder.
     t.ownerLabel = t.canonicalOwner || t.teamName || "Open roster";
   }
   return teams;

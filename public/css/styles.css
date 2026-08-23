@@ -1163,3 +1163,31 @@ a, button, summary, select, input, [role="button"] { -webkit-tap-highlight-color
     scroll-behavior: auto !important;
   }
 }
+
+/* Sleeper mapping: auto-fill suggestions */
+.map-row-suggested td { background: #fdfaf0; }
+.map-suggest-tag {
+  display: inline-block; margin-left: 8px; font-size: 0.56rem; font-weight: 800;
+  text-transform: uppercase; letter-spacing: 0.04em; padding: 1px 6px; border-radius: 4px; vertical-align: middle;
+}
+.map-suggest-tag.high { background: var(--green-bg); color: var(--green); border: 1px solid #a8d8bf; }
+.map-suggest-tag.medium { background: var(--amber-bg); color: var(--amber); border: 1px solid #d8b95a; }
+.map-suggest-count { color: var(--amber); font-weight: 700; }
+
+/* Commissioner: Survivor auto-grade */
+.ag-subhead {
+  font-size: 0.8rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;
+  color: var(--navy); margin: 0 0 10px;
+}
+.ag-table { margin-top: 4px; }
+.ag-table td { font-size: 0.85rem; }
+.ag-note { color: var(--text-soft); font-size: 0.8rem; }
+.ag-result {
+  display: inline-block; font-size: 0.66rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em;
+  padding: 2px 8px; border-radius: 999px;
+}
+.ag-win { background: var(--green-bg); color: var(--green); }
+.ag-loss { background: var(--red-bg); color: var(--red); }
+.ag-tie { background: var(--amber-bg); color: var(--amber); }
+.ag-pending, .ag-skip { background: var(--gray-bg); color: var(--text-soft); }
+.ag-summary { font-size: 0.85rem; color: var(--navy); margin: 12px 0; }

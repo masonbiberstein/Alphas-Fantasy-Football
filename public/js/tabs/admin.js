@@ -9,11 +9,13 @@ import {
   getDoc,
   collection,
   getDocs,
+  writeBatch,
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 import { db, auth, ADMIN_EMAIL } from "../firebase-init.js";
-import { DEFAULT_TEAMS } from "../data.js";
+import { DEFAULT_TEAMS, SURVIVOR_SEASON_START_SUNDAY } from "../data.js";
 import { DEFAULT_RECORD_BOOK } from "../recordBookDefaults.js";
-import { getAllSleeperUsers, loadOwnerMap, saveOwnerMap } from "../sleeper.js";
+import { getAllSleeperUsers, loadOwnerMap, saveOwnerMap, suggestOwner } from "../sleeper.js";
+import { getNflWeekResults } from "../nfl.js";
 import { resolveBracket, allSeedSlots, seedLabel, placeLabel, placeOffset, BRACKET_WEEKS } from "../bracketEngine.js";
 
 function slugify(name) {
@@ -102,7 +104,12 @@ async function renderAdminPanel(user) {
 
     <div class="panel admin-section">
       <h2 style="margin-top:0;border:none;color:var(--garnet);">3. Record a Survivor Result</h2>
-      <p>After games finish, mark each pick win/loss. A loss eliminates that person for the season.</p>
+      <p>After games finish, auto-grade the whole week straight from real NFL scores &mdash; or set a single result by hand below. A loss eliminates that person for the season.</p>
+
+      <h3 class="ag-subhead">Auto-grade from NFL results</h3>
+      <div id="survivor-autograde"></div>
+
+      <h3 class="ag-subhead" style="margin-top:24px;">Set one result manually</h3>
       <div class="admin-grid">
         <label>Week <input id="res-week" type="number" min="1" /></label>
         <label>Participant name <input id="res-name" placeholder="as entered when they picked" /></label>
@@ -199,6 +206,154 @@ async function renderAdminPanel(user) {
 
   mountPaymentEditor(teams);
   mountSleeperMapEditor();
+  mountSurvivorAutoGrade();
+}
+
+// Auto-grade the Survivor pool for a week from real NFL results (ESPN). Runs
+// entirely client-side while the commissioner is signed in: fetch results, read
+// that week's picks, compute win/loss/tie per person, preview, then write.
+async function mountSurvivorAutoGrade() {
+  const container = document.getElementById("survivor-autograde");
+  const seasonYear = Number(SURVIVOR_SEASON_START_SUNDAY.slice(0, 4));
+
+  container.innerHTML = `
+    <div class="admin-grid" style="align-items:end;max-width:520px;">
+      <label>NFL Week <input id="ag-week" type="number" min="1" max="18" placeholder="e.g. 1" /></label>
+      <label>&nbsp;<button class="btn secondary" id="ag-fetch" type="button">Fetch results &amp; preview</button></label>
+    </div>
+    <div id="ag-preview"></div>
+  `;
+
+  let state = null; // { week, graded: [...] }
+
+  document.getElementById("ag-fetch").addEventListener("click", async () => {
+    const preview = document.getElementById("ag-preview");
+    const week = Number(document.getElementById("ag-week").value);
+    if (!week) {
+      preview.innerHTML = `<p class="form-msg error">Enter an NFL week number.</p>`;
+      return;
+    }
+    preview.innerHTML = `<div class="loading">Fetching Week ${week} picks and NFL scores...</div>`;
+    try {
+      const [results, picksSnap, statusSnap] = await Promise.all([
+        getNflWeekResults(seasonYear, week),
+        getDocs(collection(db, "survivorPicks", String(week), "entries")),
+        getDocs(collection(db, "survivorStatus")),
+      ]);
+      const statusBySlug = new Map(statusSnap.docs.map((d) => [d.id, d.data()]));
+      const picks = picksSnap.docs.map((d) => ({ slug: d.id, ...d.data() }));
+
+      if (!picks.length) {
+        preview.innerHTML = `<p class="page-lede" style="margin:0;">No picks submitted for Week ${week} yet.</p>`;
+        state = null;
+        return;
+      }
+
+      const graded = picks
+        .map((p) => {
+          const prior = statusBySlug.get(p.slug);
+          const alreadyOut = prior && prior.eliminated && prior.eliminatedWeek && prior.eliminatedWeek < week;
+          const game = p.teamId ? results.get(p.teamId) : null;
+          let computed = "pending";
+          let note = "";
+          if (alreadyOut) {
+            computed = "skip";
+            note = `already out (Wk ${prior.eliminatedWeek})`;
+          } else if (!game) {
+            computed = "pending";
+            note = "bye / no game found";
+          } else if (!game.completed) {
+            computed = "pending";
+            note = "not final yet";
+          } else {
+            computed = game.result;
+            note = `${p.teamName} ${game.score}–${game.oppScore} vs ${game.opponentId.toUpperCase()}`;
+          }
+          return { ...p, computed, note };
+        })
+        .sort((a, b) => (a.participantName || "").localeCompare(b.participantName || ""));
+
+      state = { week, graded };
+
+      const decideable = graded.filter((g) => g.computed === "win" || g.computed === "loss" || g.computed === "tie");
+      const losses = graded.filter((g) => g.computed === "loss").length;
+
+      const rows = graded
+        .map(
+          (g) => `
+          <tr>
+            <td>${g.participantName || g.slug}</td>
+            <td>${g.teamName || "&mdash;"}</td>
+            <td><span class="ag-result ag-${g.computed}">${g.computed}</span></td>
+            <td class="ag-note">${g.note}</td>
+          </tr>`
+        )
+        .join("");
+
+      preview.innerHTML = `
+        <table class="simple ag-table">
+          <thead><tr><th>Name</th><th>Pick</th><th>Result</th><th>Detail</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <p class="ag-summary">${decideable.length} result${decideable.length === 1 ? "" : "s"} ready to apply${
+        losses ? ` &middot; <strong style="color:var(--red);">${losses} eliminated</strong>` : ""
+      }. Picks still pending (bye or game not final) are left untouched.</p>
+        <p><button class="btn" id="ag-apply" ${decideable.length ? "" : "disabled"}>Apply ${decideable.length} grade${
+        decideable.length === 1 ? "" : "s"
+      }</button></p>
+        <div class="form-msg" id="ag-msg"></div>
+      `;
+
+      const applyBtn = document.getElementById("ag-apply");
+      if (applyBtn) applyBtn.addEventListener("click", () => applyGrades());
+    } catch (err) {
+      preview.innerHTML = `<p class="form-msg error">Couldn't grade: ${err.message}</p>`;
+      state = null;
+    }
+  });
+
+  async function applyGrades() {
+    if (!state) return;
+    const msg = document.getElementById("ag-msg");
+    msg.textContent = "Applying...";
+    msg.className = "form-msg";
+    try {
+      const { week, graded } = state;
+      const batch = writeBatch(db);
+      let applied = 0;
+      for (const g of graded) {
+        if (!["win", "loss", "tie"].includes(g.computed)) continue;
+        batch.set(
+          doc(db, "survivorPicks", String(week), "entries", g.slug),
+          { result: g.computed },
+          { merge: true }
+        );
+        if (g.computed === "loss") {
+          batch.set(
+            doc(db, "survivorStatus", g.slug),
+            { displayName: g.participantName, eliminated: true, eliminatedWeek: week },
+            { merge: true }
+          );
+        } else {
+          batch.set(
+            doc(db, "survivorStatus", g.slug),
+            { displayName: g.participantName, eliminated: false, eliminatedWeek: null },
+            { merge: true }
+          );
+        }
+        applied++;
+      }
+      await batch.commit();
+      msg.textContent = `Applied ${applied} result${applied === 1 ? "" : "s"} for Week ${week}. The Survivor board updates on next load.`;
+      msg.className = "form-msg success";
+    } catch (err) {
+      msg.textContent =
+        err.code === "permission-denied"
+          ? "Only the commissioner can apply results (are you still signed in?)."
+          : err.message;
+      msg.className = "form-msg error";
+    }
+  }
 }
 
 // Union of everyone who could be a canonical owner: the current roster plus
@@ -228,10 +383,12 @@ async function mountSleeperMapEditor() {
     return;
   }
 
-  const options = canonicalOwnerNames()
+  const candidates = canonicalOwnerNames();
+  const options = candidates
     .map((n) => `<option value="${n.replace(/"/g, "&quot;")}"></option>`)
     .join("");
 
+  let suggestedCount = 0;
   const rows = users
     .map((u) => {
       const teamsList = u.leagues
@@ -247,9 +404,21 @@ async function mountSleeperMapEditor() {
       const avatar = u.avatarUrl
         ? `<img class="map-avatar" src="${u.avatarUrl}" alt="" />`
         : `<span class="map-avatar map-avatar-fallback">${initials}</span>`;
-      const current = map[u.ownerId] || "";
+
+      const confirmed = map[u.ownerId];
+      // Only guess when there's no commissioner-confirmed mapping yet.
+      const guess = confirmed
+        ? null
+        : suggestOwner({ displayName: u.displayName, teamNames: u.leagues.map((l) => l.teamName) }, candidates);
+      const value = confirmed || guess?.name || "";
+      const isSuggested = !confirmed && !!guess;
+      if (isSuggested) suggestedCount++;
+      const tag = isSuggested
+        ? `<span class="map-suggest-tag ${guess.confidence}">${guess.confidence === "high" ? "auto-matched" : "suggested"}</span>`
+        : "";
+
       return `
-        <tr data-owner-id="${u.ownerId}">
+        <tr data-owner-id="${u.ownerId}" class="${isSuggested ? "map-row-suggested" : ""}">
           <td class="map-account">
             ${avatar}
             <span class="map-handle">
@@ -260,8 +429,8 @@ async function mountSleeperMapEditor() {
           <td class="map-arrow">&rarr;</td>
           <td>
             <input class="map-name" list="canonical-owner-list"
-              value="${String(current).replace(/"/g, "&quot;")}"
-              placeholder="League member name" />
+              value="${String(value).replace(/"/g, "&quot;")}"
+              placeholder="League member name" />${tag}
           </td>
         </tr>`;
     })
@@ -271,7 +440,9 @@ async function mountSleeperMapEditor() {
 
   container.innerHTML = `
     <datalist id="canonical-owner-list">${options}</datalist>
-    <p class="map-summary">${mappedCount} of ${users.length} Sleeper accounts linked.</p>
+    <p class="map-summary">${mappedCount} of ${users.length} Sleeper accounts confirmed${
+    suggestedCount ? ` &middot; <span class="map-suggest-count">${suggestedCount} auto-filled below — review &amp; Save to confirm</span>` : ""
+  }.</p>
     <table class="simple map-table">
       <thead><tr><th>Sleeper account</th><th></th><th>League member</th></tr></thead>
       <tbody>${rows}</tbody>
