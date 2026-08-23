@@ -996,6 +996,13 @@ table.rb-sortable-table th.rb-sortable.active { color: var(--gold-light); }
   letter-spacing: 0.05em;
 }
 
+/* Profile stat tables can be wider than a phone (5 cols on the Season Log), and
+   .pp-card clips its overflow for the rounded corners - which cut off the far-
+   right headers ("Championships"/"Finish"). Give each table its own horizontal
+   scroll context so it scrolls instead of clipping, at full column size. */
+.pp-table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.pp-table-scroll > table.simple { min-width: 440px; }
+
 .pp-badge-emoji { margin-left: 5px; font-size: 0.95em; cursor: help; }
 
 .pp-badges { display: flex; flex-direction: column; gap: 8px; }

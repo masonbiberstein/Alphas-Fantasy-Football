@@ -55,10 +55,12 @@ function seasonLogHtml(seasons, liveRow = "") {
     )
     .join("");
   return `
-    <table class="simple">
-      <thead><tr><th>Year</th><th>Record</th><th>Points For</th><th>Points Against</th><th>Finish</th></tr></thead>
-      <tbody>${liveRow}${rows}</tbody>
-    </table>
+    <div class="pp-table-scroll">
+      <table class="simple">
+        <thead><tr><th>Year</th><th>Record</th><th>Points For</th><th>Points Against</th><th>Finish</th></tr></thead>
+        <tbody>${liveRow}${rows}</tbody>
+      </table>
+    </div>
   `;
 }
 
@@ -141,17 +143,19 @@ function profileCardHtml(team, live) {
 
         <div class="pp-section">
           <div class="pp-section-title">Career Totals</div>
-          <table class="simple">
-            <thead><tr><th>Record</th><th>Points For</th><th>Points Against</th><th>Championships</th></tr></thead>
-            <tbody>
-              <tr>
-                <td>${record}</td>
-                <td>${career ? fmtNum(career.pointsFor) : "&mdash;"}</td>
-                <td>${career ? fmtNum(career.pointsAgainst) : "&mdash;"}</td>
-                <td>${champs}${trophy ? ` ${trophy}` : ""}</td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="pp-table-scroll">
+            <table class="simple">
+              <thead><tr><th>Record</th><th>Points For</th><th>Points Against</th><th>Championships</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td>${record}</td>
+                  <td>${career ? fmtNum(career.pointsFor) : "&mdash;"}</td>
+                  <td>${career ? fmtNum(career.pointsAgainst) : "&mdash;"}</td>
+                  <td>${champs}${trophy ? ` ${trophy}` : ""}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
 
         <div class="pp-section">
