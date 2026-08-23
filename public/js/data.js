@@ -43,6 +43,20 @@ export const SLEEPER_OWNER_MAP_SEED = {
   "1397293686940811264": "Jay Turnipseed",  // jtseed / "Grab tha Beaver"
   "1397309193886650376": "Alex Hines",      // arhines
   "871962072496472064":  "TJ Clark",        // "Phreedom Fighters" (exact team-name match)
+  // Added 2026-08-23 as more managers joined the Sleeper leagues. Each of these
+  // is a confident ID (handle, team name, or both unambiguously name the person);
+  // the auto-matcher below would catch some of them on its own, but pinning the
+  // owner_id here makes the link exact and immune to later team-name changes.
+  "454014368707768320":  "Mason Biberstein", // MasonBiberstein / team "Mason Biberstein"
+  "1133194405407543296": "Michael Albright",  // mikealbright1 / team "Michael Albright"
+  "1397317953774428160": "Mike McGrath",      // MikeMcGrath23
+  "1397347678555267072": "Jordan Cook",       // cookcooked / team "Jordan Cook"
+  "1397360024371625985": "Nick Janusz",       // NicholasJanusz
+  "997705038975823872":  "Nash O'Fallon",     // TheBigNashtys / team "NashOFallon"
+  "1397366109161680896": "Donald Smith",      // d562s341 / team "DSmith"
+  // Still unconfirmed (shown as their Sleeper handle until Mason IDs them):
+  //   740331958546157568  "jlfantasy"  - likely Jeremy Latronica (JL, AFC Div 1)
+  //   1397332410026201089 "ChiTony3"   - no historical match; possibly a new member
 };
 
 // Survivor League runs on a computed schedule instead of anything the

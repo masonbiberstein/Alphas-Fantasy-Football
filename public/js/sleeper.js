@@ -35,15 +35,22 @@ const ROSTER_EXACT = new Map(DEFAULT_TEAMS.filter((t) => t.name).map((t) => [nor
 const ROSTER_STRIPPED = new Map(
   DEFAULT_TEAMS.filter((t) => t.name).map((t) => [stripThe(norm(t.name)), t.owner])
 );
+// Many managers just set their Sleeper team name (or handle) to their real name -
+// "Michael Albright", "Jordan Cook", "NashOFallon" - so an exact match against the
+// known owner names is as reliable a link as a team-name match.
+const OWNER_EXACT = new Map(DEFAULT_TEAMS.map((t) => [norm(t.owner), t.owner]));
 
-// High confidence: a string (a Sleeper team name, or a handle that IS the team
-// name like "TheBigNashtys") matches a known roster team, exactly or ignoring a
-// leading "The". Safe to apply live — the fixed roster makes collisions
-// vanishingly unlikely.
+// High confidence: a string (a Sleeper team name, a handle that IS the team name
+// like "TheBigNashtys", or the manager's real name) matches a known roster team
+// or owner, exactly or ignoring a leading "The". Safe to apply live — the fixed
+// 24-person roster makes collisions vanishingly unlikely. Called on both a
+// team name and a display name (see getAllTeams) so a new joiner links to their
+// history the moment they join, with no commissioner action.
 export function autoMatchOwnerByTeamName(str) {
   const n = norm(str);
   if (!n) return null;
   if (ROSTER_EXACT.has(n)) return ROSTER_EXACT.get(n);
+  if (OWNER_EXACT.has(n)) return OWNER_EXACT.get(n);
   const s = stripThe(n);
   if (s.length >= 5 && ROSTER_STRIPPED.has(s)) return ROSTER_STRIPPED.get(s);
   return null;
@@ -182,9 +189,15 @@ export async function getAllTeams() {
   const teams = snaps.flatMap((s) => s.teams);
   for (const t of teams) {
     const mapped = t.ownerId ? ownerMap[t.ownerId] || null : null;
-    // Fall back to a high-confidence team-name auto-match so a new joiner links
-    // to their history immediately, before the commissioner touches anything.
-    const auto = !mapped && t.teamName ? autoMatchOwnerByTeamName(t.teamName) : null;
+    // Fall back to a high-confidence auto-match so a new joiner links to their
+    // history immediately, before the commissioner touches anything. Try both the
+    // team name and the display name/handle - some managers keep a cryptic handle
+    // but a recognizable team name, and vice versa (e.g. handle "TheBigNashtys"
+    // with team name "NashOFallon" - either one resolves to Nash O'Fallon).
+    const auto =
+      !mapped && t.ownerId
+        ? autoMatchOwnerByTeamName(t.teamName) || autoMatchOwnerByTeamName(t.displayName)
+        : null;
     t.canonicalOwner = mapped || auto || null;
     t.autoMapped = !mapped && !!auto; // true = inferred, not commissioner-confirmed
     // What we actually show as the "owner" label: the mapped/auto real name if
