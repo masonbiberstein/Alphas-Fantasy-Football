@@ -20,15 +20,27 @@ const routes = {
   admin: { render: renderAdmin, after: afterRenderAdmin },
 };
 
+// Tabs that live behind the "More" button on mobile rather than the bottom bar.
+const OVERFLOW_TABS = new Set(["playoffs", "playerprofiles", "rules", "payments", "admin"]);
+
 const app = document.getElementById("app");
-const tabLinks = document.querySelectorAll("#tabs a");
+const navLinks = document.querySelectorAll("[data-tab]");
+const moreBtn = document.getElementById("more-btn");
+const moreSheet = document.getElementById("more-sheet");
+
+function setActive(hash) {
+  navLinks.forEach((a) => a.classList.toggle("active", a.dataset.tab === hash));
+  // The "More" button reads as active whenever an overflow tab is showing.
+  if (moreBtn) moreBtn.classList.toggle("active", OVERFLOW_TABS.has(hash));
+}
 
 async function route() {
   const fullHash = (location.hash || "#home").replace("#", "");
   const hash = fullHash.split("/")[0];
   const entry = routes[hash] || routes.home;
 
-  tabLinks.forEach((a) => a.classList.toggle("active", a.dataset.tab === hash));
+  setActive(hash);
+  closeMore();
 
   app.innerHTML = '<div class="loading">Loading...</div>';
   try {
@@ -38,7 +50,41 @@ async function route() {
     console.error(err);
     app.innerHTML = `<div class="panel"><p>Something went wrong loading this tab: ${err.message}</p></div>`;
   }
+  // App-like: start each screen at the top.
+  window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
 }
+
+// --- "More" sheet (mobile) ---------------------------------------------------
+
+function openMore() {
+  if (!moreSheet) return;
+  moreSheet.hidden = false;
+  // next frame so the transition runs
+  requestAnimationFrame(() => moreSheet.classList.add("open"));
+  moreBtn?.setAttribute("aria-expanded", "true");
+}
+function closeMore() {
+  if (!moreSheet || moreSheet.hidden) return;
+  moreSheet.classList.remove("open");
+  moreBtn?.setAttribute("aria-expanded", "false");
+  setTimeout(() => {
+    moreSheet.hidden = true;
+  }, 200);
+}
+
+if (moreBtn) {
+  moreBtn.addEventListener("click", () => {
+    moreSheet.hidden || !moreSheet.classList.contains("open") ? openMore() : closeMore();
+  });
+}
+if (moreSheet) {
+  moreSheet.addEventListener("click", (e) => {
+    if (e.target.closest("[data-close-more]") || e.target.closest(".more-item")) closeMore();
+  });
+}
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeMore();
+});
 
 window.addEventListener("hashchange", route);
 route();

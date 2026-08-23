@@ -11,6 +11,9 @@ upgrade needed.
 ## What's here
 
 - `public/` — the whole site (plain HTML/CSS/JS, no build step, no npm install needed for the site itself).
+- `public/js/sleeper.js` — live 2026 data client. The league moved off ESPN onto Sleeper, and Sleeper's read API is public (no key), so standings, scores, and rosters are just client-side fetches. See "Live data (Sleeper)" below.
+- `public/manifest.webmanifest` + `public/sw.js` — make the site an installable, offline-capable app (add to home screen → runs full-screen like a native app). See "Mobile / install to home screen" below.
+- `scripts/validate-history.mjs` — `node scripts/validate-history.mjs` proves the static Record Book history is internally consistent (all 955 games reconcile across every table). Run it after ever editing `recordBookDefaults.js`.
 - `firestore.rules` — this is what actually enforces the Survivor League "hidden until Sunday noon CST" rule and locks the commissioner-only actions, since there's no server. `request.time` in these rules is Firestore's own clock, not anything a browser can fake, so the hiding is genuinely secure even though everything else is a direct client write.
 
 ## One-time setup (on your own machine)
@@ -43,7 +46,7 @@ This deploys Hosting + Firestore rules. No Cloud Functions, no Blaze plan, nothi
 ### 7. Finish setup from the site itself
 Open the deployed URL, click the gold **Commissioner** button in the top-right of the header, sign in with the account from step 5, and:
 1. **Team Roster** — pre-filled with this season's 24 teams/owners/divisions. Edit anything that's changed and save (once a year, at the start of a new season). Each team also has an optional **Record (W-L)** field — update it as the season goes so it shows up on the Home tab standings.
-2. **Weekly Scores** — set the current week number and enter each matchup's score. This feeds the "Week N Scores" table on the Home tab. Update it once games are final each week.
+2. **Sleeper Member Mapping** — every Sleeper account that has joined either league is listed here; link each one to the real league member so their live team ties back to their Record Book history. The obvious matches (handle or team name unambiguously identifies the person) are seeded automatically — just confirm the rest as people join. You never have to enter scores by hand anymore: standings and weekly scores come straight from Sleeper (see "Live data" below).
 3. **Payment Tracker** — every roster owner shows up automatically with a Paid/Not Paid toggle and a free-text Notes field. The Notes field is also editable right on the public Payment Tracker tab (not just the Commissioner page) whenever you're signed in — no need to hop over to Admin just to add a note.
 4. **Playoff Brackets** (Winner's + Loser's) — enter each of the 24 owners' seed once the regular season ends, and both brackets auto-populate: every matchup, every round, and the full final standings resolve automatically from the seeds plus the scores you enter as each round finishes.
 
@@ -53,7 +56,7 @@ The Survivor League needs **no setup at all** — deadlines are computed automat
 
 - A logo (top-left) and gold **Commissioner** button (top-right) that acts as the admin portal entry point.
 - A live countdown to the draft (currently set for **September 9, 2026, 8:00 PM Central** — update `DRAFT_DATE`/`DRAFT_HOUR`/`DRAFT_MINUTE` in `public/js/data.js` if the date ever changes).
-- **Current Season Record** — the four division standings boxes (owner + W-L record, pulled from the Team Roster) plus that week's scores table (pulled from Weekly Scores), both editable from the Commissioner page. These are manual for now; hooking them up to ESPN's live scores automatically would need Cloud Functions (see "Results — currently manual" below).
+- **Current Season Standings** — the four division standings, pulled **live from Sleeper** (no manual entry). Below it, that week's scoreboard, also live from Sleeper. Both fill in automatically as the season plays out.
 - **Past Champions** — six placeholder cards (2020–2025) styled like the league's old spreadsheet. Swap in the real winners/scores in `PAST_CHAMPIONS` in `public/js/data.js` whenever you have them handy.
 
 ## How the Survivor League hiding works
@@ -62,15 +65,25 @@ Every pick is written to two places: a public "so-and-so submitted" marker (alwa
 
 Deadlines are computed on the fly from a single constant — the Sunday of Week 1 (`SURVIVOR_SEASON_START_SUNDAY` in `public/js/data.js`, and `seasonStartSunday()` in `firestore.rules` — keep both in sync). There's no season setup step and no `weeks` collection to maintain; the full 18-week schedule and each week's Sunday-noon-Central deadline are derived automatically. The Survivor board is pre-populated with everyone on the current roster as a row, even before they've made a pick, so the grid always shows the full group.
 
-## Results — currently manual
+## Live data (Sleeper)
 
-Since there's no server to auto-pull scores, the commissioner records each week's Survivor result themselves from the **Commissioner** page (win/loss/tie per person) once games are final. A loss marks that person eliminated for the season. Weekly fantasy scores (Home tab) and team records are entered the same way. If you want any of this automated later, it's doable, it just means bringing back Cloud Functions and the Blaze plan (or a workaround with client-side fetching) — happy to revisit whenever you want.
+The league runs on two Sleeper leagues for 2026 — **Alphas AFC** (`1396935942337474560`) and **Alphas NFC** (`1397279846953959424`), configured in `SLEEPER_LEAGUES` in `public/js/data.js`. Sleeper's read API is public, so the site pulls standings, weekly scores, rosters, and avatars directly from the browser — no server, no Cloud Functions, no Blaze plan. Responses are cached for 60s in the tab so flipping around doesn't refetch.
+
+- **Current Season** and the **Home** standings/scoreboard are 100% live. There is nothing to enter by hand during the season.
+- **Member mapping.** A Sleeper handle (`haroldbeany`, `PistonCog`) doesn't say who the person is, so `sleeper.js` keeps an `owner_id → real name` bridge. That's what links a live team to its historical Record Book entry and to Player Profiles. The seed lives in `SLEEPER_OWNER_MAP_SEED` (data.js); the live, editable version lives in Firestore at `publicConfig/sleeperMap` and is edited from the **Commissioner → Sleeper Member Mapping** section. `owner_id` is a stable Sleeper account id, so once a member is mapped they stay mapped across seasons.
+- **History stays static, Sleeper feeds forward.** `recordBookDefaults.js` is the frozen archive of completed seasons (2019–2023). Sleeper only ever drives the *current* season. At the end of a season, that year's finished results get appended to the archive once (then it's static again) — run `node scripts/validate-history.mjs` after any such edit to confirm nothing broke.
+
+The Survivor League is the one thing still recorded by hand: the commissioner marks each week's win/loss/tie from the Commissioner page once games are final (a loss eliminates that person). Survivor picks real NFL team winners, which isn't in Sleeper's fantasy data, so it stays manual by design.
+
+## Mobile / install to home screen
+
+The site is a PWA: on a phone, open it in the browser, tap Share → **Add to Home Screen**, and it launches full-screen with its own icon (the garnet PKA crest), no browser chrome. On mobile the top row of tabs is replaced by an **app-style bottom tab bar** (Home / Standings / Survivor / Records / More), and the overflow pages live behind **More** in a slide-up sheet. The service worker (`sw.js`) caches the app shell so it opens instantly and the static pages (Record Book, Rules, history) still work with no signal. Live Sleeper/Firebase data is always fetched fresh, never cached. Bump `CACHE_VERSION` in `sw.js` when you change shell assets so returning users get the update.
 
 ## Notes / things worth knowing
 
 - **Nothing links out to the old Database spreadsheet anymore.** Survivor League, Current Season, Playoff Brackets, Record Book, Player Profiles, League Rules, and Payment Tracker all live natively on the site now, backed by Firestore (or, for Rules and the Record Book, data baked directly into the site).
 - **Survivor League** picks real NFL teams (not fantasy teams) — the pick form is just "what's your name" + a dropdown of all 32 NFL teams. Results are shown as a weekly grid (rows = people, columns = weeks) matching the look of the old spreadsheet: a live pick is yellow, a loss/DNP is red. Above the pick form, a row of bubbles shows every past season's Survivor champion at a glance.
-- **Current Season** shows all four divisions side by side — AFC on the left, NFC on the right — listing owner names only (no team names).
+- **Current Season** shows all four divisions with **live Sleeper standings** — rank, avatar, member name (or their Sleeper team name until they're mapped), record, and points for. Unclaimed rosters show greyed-out as "Open roster" until someone drafts in.
 - **Playoff Brackets** (Winner's + Loser's) are seed-driven: the commissioner enters each owner's seed once, and the full 20-game bracket structure (every round, every matchup, and final standings 1st through 24th) resolves automatically as scores come in — no manual bracket-building required.
 - **Record Book** has all 9 categories (Weekly Averages, All-Time Stats, End of Year Standings, Team Inquiry, Head to Head Inquiry, Regular Season Records, Playoff Record Book, H2H Matrix, Draft Spot Stats), displayed as a clean read-only accordion (no admin edit controls anywhere — see `public/js/recordBookDefaults.js` if the data itself ever needs correcting). **2019–2023 is populated** from the league's real Game Log (955 games), plus hand-confirmed championship counts through 2025 — see the note below for exactly what's in there and what isn't. All-Time Stats is a sortable table (click any column header — Wins, Losses, Points For, etc. — to re-sort). Regular Season Records and Playoff Record Book each show the top 10 all-time for every record type, not just the single record holder. Team Inquiry has a name search box. Head to Head Inquiry looks up any two owners and shows their full game-by-game history (score, year, week) in addition to the aggregate record; H2H Matrix shows every owner's record against every other owner at a glance. A trophy emoji appears next to any owner's name in the Record Book (and on Player Profiles) for each championship they've won.
 - **Player Profiles** is a new tab — one card per league member (avatar, name, trophy emoji if they've won a title). Expand a card to see their career record, points for/against, championships, and a full season-by-season log (record, points, finish) going back to 2019.

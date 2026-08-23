@@ -2,6 +2,7 @@ import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.13.0/firebase
 import { db } from "../firebase-init.js";
 import { DEFAULT_TEAMS } from "../data.js";
 import { DEFAULT_RECORD_BOOK, trophyEmoji, championshipsFor } from "../recordBookDefaults.js";
+import { getAllTeams } from "../sleeper.js";
 
 function initials(name) {
   const parts = String(name || "").trim().split(/\s+/);
@@ -25,8 +26,8 @@ function fmtNum(n) {
   return typeof n === "number" ? n.toFixed(1) : n ?? "";
 }
 
-function seasonLogHtml(seasons) {
-  if (!seasons.length) return `<p class="page-lede" style="margin:0;">No season history recorded yet.</p>`;
+function seasonLogHtml(seasons, liveRow = "") {
+  if (!seasons.length && !liveRow) return `<p class="page-lede" style="margin:0;">No season history recorded yet.</p>`;
   const rows = seasons
     .map(
       (s) => `
@@ -43,7 +44,7 @@ function seasonLogHtml(seasons) {
   return `
     <table class="simple">
       <thead><tr><th>Year</th><th>Record</th><th>Points For</th><th>Points Against</th><th>Finish</th></tr></thead>
-      <tbody>${rows}</tbody>
+      <tbody>${liveRow}${rows}</tbody>
     </table>
   `;
 }
@@ -63,7 +64,20 @@ function ordinalSuffix(n) {
   }
 }
 
-function profileCardHtml(team) {
+function liveSeasonHtml(live) {
+  if (!live) return "";
+  const rec = live.ties ? `${live.wins}-${live.losses}-${live.ties}` : `${live.wins}-${live.losses}`;
+  return `
+    <tr class="pp-live-row">
+      <td>2026 <span class="pp-live-tag">live</span></td>
+      <td>${rec}</td>
+      <td>${live.pointsFor ? live.pointsFor.toFixed(1) : "&ndash;"}</td>
+      <td>${live.pointsAgainst ? live.pointsAgainst.toFixed(1) : "&ndash;"}</td>
+      <td>&ndash;</td>
+    </tr>`;
+}
+
+function profileCardHtml(team, live) {
   const owner = team.owner;
   const career = careerRow(owner);
   const seasons = seasonsFor(owner);
@@ -102,7 +116,7 @@ function profileCardHtml(team) {
 
         <div class="pp-section">
           <div class="pp-section-title">Season Log</div>
-          ${seasonLogHtml(seasons)}
+          ${seasonLogHtml(seasons, liveSeasonHtml(live))}
         </div>
       </div>
     </details>
@@ -119,8 +133,22 @@ export async function renderPlayerProfiles() {
 
 export async function afterRenderPlayerProfiles() {
   const root = document.getElementById("pp-root");
-  const teamsSnap = await getDoc(doc(db, "publicConfig", "teams"));
-  const teams = (teamsSnap.exists() && teamsSnap.data().teams) || DEFAULT_TEAMS;
+
+  // Roster of members (drives which cards exist) + live Sleeper teams (drives
+  // the "2026 live" line). Live is best-effort: if Sleeper is down, profiles
+  // still render from history alone.
+  const teamsSnap = await getDoc(doc(db, "publicConfig", "teams")).catch(() => null);
+  const teams = (teamsSnap && teamsSnap.exists() && teamsSnap.data().teams) || DEFAULT_TEAMS;
+
+  let liveByOwner = new Map();
+  try {
+    const liveTeams = await getAllTeams();
+    liveTeams.forEach((lt) => {
+      if (lt.canonicalOwner && !liveByOwner.has(lt.canonicalOwner)) liveByOwner.set(lt.canonicalOwner, lt);
+    });
+  } catch (err) {
+    console.error(err);
+  }
 
   // One card per owner (an owner could technically have more than one team
   // doc across a re-draft, but the roster is always one team per owner).
@@ -130,5 +158,7 @@ export async function afterRenderPlayerProfiles() {
   });
   const sortedOwners = [...byOwner.values()].sort((a, b) => a.owner.localeCompare(b.owner));
 
-  root.innerHTML = `<div class="pp-accordion">${sortedOwners.map(profileCardHtml).join("")}</div>`;
+  root.innerHTML = `<div class="pp-accordion">${sortedOwners
+    .map((t) => profileCardHtml(t, liveByOwner.get(t.owner)))
+    .join("")}</div>`;
 }
