@@ -12,7 +12,7 @@ const OWNER_BADGES = {
     {
       emoji: "🍺",
       label: "Beer Mile Champion",
-      blurb: "The only Alpha ever to complete a beer mile. Four laps, four beers, zero DNFs.",
+      blurb: "The only Alpha ever to complete a beer mile.",
     },
   ],
 };
