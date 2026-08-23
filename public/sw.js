@@ -5,7 +5,7 @@
 //
 // Bump CACHE_VERSION whenever the shell assets change so old caches are purged.
 
-const CACHE_VERSION = "affl-v1";
+const CACHE_VERSION = "affl-v2";
 const SHELL = [
   "/",
   "/index.html",
@@ -52,18 +52,22 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Same-origin assets: stale-while-revalidate — instant from cache, refreshed
-  // in the background so a new deploy is picked up on the next visit.
+  // Same-origin assets (JS/CSS/HTML): network-first, cache as offline fallback.
+  // Online visitors always get the newest deploy on the next reload; the cache
+  // only kicks in when the network fails, so the app still boots offline.
+  // (Was stale-while-revalidate, which served the old file first and left a
+  // fresh deploy a visit behind — confusing right after a deploy.)
   event.respondWith(
     caches.open(CACHE_VERSION).then(async (cache) => {
-      const cached = await cache.match(request);
-      const network = fetch(request)
-        .then((res) => {
-          if (res && res.status === 200) cache.put(request, res.clone());
-          return res;
-        })
-        .catch(() => cached);
-      return cached || network;
+      try {
+        const res = await fetch(request);
+        if (res && res.status === 200) cache.put(request, res.clone());
+        return res;
+      } catch (_) {
+        const cached = await cache.match(request);
+        if (cached) return cached;
+        throw new Error("offline and not cached: " + request.url);
+      }
     })
   );
 });
