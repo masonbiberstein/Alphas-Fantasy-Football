@@ -54,9 +54,8 @@ export const SLEEPER_OWNER_MAP_SEED = {
   "1397360024371625985": "Nick Janusz",       // NicholasJanusz
   "997705038975823872":  "Nash O'Fallon",     // TheBigNashtys / team "NashOFallon"
   "1397366109161680896": "Donald Smith",      // d562s341 / team "DSmith"
-  // Still unconfirmed (shown as their Sleeper handle until Mason IDs them):
-  //   740331958546157568  "jlfantasy"  - likely Jeremy Latronica (JL, AFC Div 1)
-  //   1397332410026201089 "ChiTony3"   - no historical match; possibly a new member
+  "740331958546157568":  "Jeremy Latronica", // jlfantasy (confirmed by Jacob)
+  "1397332410026201089": "Johnny Saliba",     // ChiTony3 (confirmed by Jacob)
 };
 
 // Survivor League runs on a computed schedule instead of anything the
