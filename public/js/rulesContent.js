@@ -132,7 +132,7 @@ export const RULES_ARTICLES = [
         <li><strong>Section 9.3:</strong> The Loser's bracket will consist of six teams from each conference. Of the teams not in the Winner's bracket, the team with the best record in each division will receive a bye. Of the remaining teams, the 5-12 seeds in the Loser's bracket will comprise of the four teams from each conference with the best record. Tiebreakers can be seen in Article 10, Section 2.</li>
       </ul>
       <p>The playoffs run weeks 14&ndash;17, with the Winner's bracket crowning 1st through 12th place and the Loser's bracket settling 13th through 24th. The full four-week bracket chart is one exhibit not reproduced cell-for-cell here &mdash;
-      <a href="#playoffs" style="color:var(--garnet);font-weight:600;">see the live, up-to-date bracket on the Playoff Brackets tab</a> once the commissioner has it set up for the season.</p>
+      <a href="#playoffs" style="color:var(--garnet);font-weight:600;">see the live, up-to-date bracket on the Playoff Brackets tab</a>, which fills in automatically as the season plays out.</p>
     `,
   },
   {

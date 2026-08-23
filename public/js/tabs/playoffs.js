@@ -27,7 +27,7 @@ async function loadBracketData(id) {
 export async function renderPlayoffs() {
   return `
     <h1>Playoff Brackets</h1>
-    <p class="page-lede">Winner's &amp; Loser's bracket, updated live by the commissioner. Seeds go in once, and the rest of the bracket &mdash; and the final standings &mdash; fills in on its own as scores come in.</p>
+    <p class="page-lede">Winner's &amp; Loser's brackets for weeks 14&ndash;17, shown live. Seeds set the top of each bracket, then every downstream matchup &mdash; and the final 1st&ndash;24th standings &mdash; fills in automatically as playoff scores post.</p>
     <div class="tabs" style="background:none;padding:0;margin-bottom:18px;border-bottom:1px solid var(--line);" id="bracket-tabs">
       <a href="#" data-bracket="winners" class="active" style="color:var(--navy);">Winner's Bracket</a>
       <a href="#" data-bracket="losers" style="color:var(--navy);">Loser's Bracket</a>
@@ -64,7 +64,7 @@ function renderBracketView(resolved, seeds, bracketId) {
   const hasAnySeed = Object.values(seeds || {}).some(Boolean);
   const templateNote = hasAnySeed
     ? ""
-    : `<div class="bracket-empty">This is the bracket format, shown with placeholder seed slots. The commissioner can enter seeds from the Commissioner page and every matchup below will fill in on its own.</div>`;
+    : `<div class="bracket-empty">This is the bracket format, shown with placeholder seed slots. Every matchup below fills in on its own once the season's seeds are locked in.</div>`;
 
   const gamesById = Object.fromEntries(resolved.games.map((g) => [g.id, g]));
 

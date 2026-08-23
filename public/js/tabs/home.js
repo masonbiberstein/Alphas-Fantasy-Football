@@ -124,13 +124,16 @@ export async function renderHome() {
   let week = 1;
   try {
     const state = await getNflState();
-    week = state.display_week || state.week || 1;
+    const inSeason = state.season_type === "regular" || state.season_type === "post";
+    // Sleeper's "week" counts preseason weeks too, so before kickoff it reads as
+    // preseason Week 1-4 - meaningless for fantasy and confusing on the home page
+    // (it was showing "Week 2 Scoreboard" in August). Until real games start,
+    // point at the upcoming Week 1 instead of echoing a preseason number.
+    week = inSeason ? state.display_week || state.week || 1 : 1;
     // No matchups exist before the regular season, so don't even ask.
     const [g, sc] = await Promise.all([
       getStandings(),
-      state.season_type === "regular" || state.season_type === "post"
-        ? getWeekScores(week)
-        : Promise.resolve([]),
+      inSeason ? getWeekScores(week) : Promise.resolve([]),
     ]);
     groups = g;
     games = sc;
@@ -146,7 +149,10 @@ export async function renderHome() {
 
     ${draftCountdownHtml()}
 
-    <h2>Current Season Standings</h2>
+    <div class="page-head">
+      <h2 style="margin-bottom:0;">Current Season Standings</h2>
+      <a class="sleeper-link" href="#season">Full standings &rarr;</a>
+    </div>
     ${groups.length ? standingsSnapshotHtml(groups) : `<p class="page-lede">Standings will appear here once the leagues are live on Sleeper.</p>`}
 
     <h3 class="scores-heading">Week ${week} Scoreboard</h3>
