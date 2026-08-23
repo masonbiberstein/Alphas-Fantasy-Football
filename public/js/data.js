@@ -2,9 +2,47 @@
 // survivor picks, and payments live in Firestore (see firebase-init.js +
 // the tab modules) since those change over the season.
 
-export const ESPN_LEAGUES = {
-  AFC: { leagueId: "6562114", url: "https://fantasy.espn.com/football/league?leagueId=6562114" },
-  NFC: { leagueId: "98160704", url: "https://fantasy.espn.com/football/league?leagueId=98160704" },
+// Live 2026 data comes from Sleeper (the league moved off ESPN). Two leagues,
+// one per conference; each has two Sleeper "divisions" (1 and 2) that map onto
+// the app's four-division layout. The NFC league's own division-name metadata
+// is mislabeled ("AFC Division 1/2", a copy-league artifact), so we override
+// the labels here rather than trusting Sleeper's.
+export const SLEEPER_LEAGUES = [
+  {
+    leagueId: "1396935942337474560",
+    name: "Alphas AFC",
+    conference: "AFC",
+    divisionNames: { 1: "AFC Division 1", 2: "AFC Division 2" },
+    url: "https://sleeper.com/leagues/1396935942337474560",
+  },
+  {
+    leagueId: "1397279846953959424",
+    name: "Alphas NFC",
+    conference: "NFC",
+    divisionNames: { 1: "NFC Division 3", 2: "NFC Division 4" },
+    url: "https://sleeper.com/leagues/1397279846953959424",
+  },
+];
+
+// owner_id -> canonical league owner name. A Sleeper owner_id is a stable
+// account id (persists across seasons), which is exactly the durable key we
+// want for linking a live manager to their historical Record Book entry.
+// Sleeper handles ("haroldbeany", "PistonCog") don't match owner names on
+// their own, so this bridge is required. This constant is only the SEED: the
+// live, commissioner-editable map lives in Firestore at publicConfig/sleeperMap
+// and is merged over this at runtime (see sleeper.js -> loadOwnerMap). Seeded
+// from the pre-draft members whose handle or team name unambiguously IDs them.
+export const SLEEPER_OWNER_MAP_SEED = {
+  "1133897487670218752": "Jacob Johnson",   // haroldbeany / "Heater Bean"
+  "1396935400253042688": "Alex Burtin",     // ABurtin94 / "St. Louis Rams"
+  "474968788396142592":  "Grant Earwood",   // gearwood
+  "1134585015154847744": "Greg MacDonald",  // GMacDonald9
+  "1258488862418685952": "Ross Wicklund",   // rwicklund
+  "1388750588866498560": "Michael Coghlin", // PistonCog
+  "1397284578502127616": "Ryan Stagg",      // Stagg64
+  "1397293686940811264": "Jay Turnipseed",  // jtseed / "Grab tha Beaver"
+  "1397309193886650376": "Alex Hines",      // arhines
+  "871962072496472064":  "TJ Clark",        // "Phreedom Fighters" (exact team-name match)
 };
 
 // Survivor League runs on a computed schedule instead of anything the
