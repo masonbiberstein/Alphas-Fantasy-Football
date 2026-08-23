@@ -4,6 +4,19 @@ import { DEFAULT_TEAMS } from "../data.js";
 import { DEFAULT_RECORD_BOOK, trophyEmoji, championshipsFor } from "../recordBookDefaults.js";
 import { getAllTeams } from "../sleeper.js";
 
+// Hand-curated, tongue-in-cheek honors the history tables can't know about.
+// Keyed by canonical owner. Each badge shows its emoji inline next to the name
+// and gets a full "Claim to Fame" row in the profile body.
+const OWNER_BADGES = {
+  "Jacob Johnson": [
+    {
+      emoji: "🍺",
+      label: "Beer Mile Champion",
+      blurb: "The only Alpha ever to complete a beer mile. Four laps, four beers, zero DNFs.",
+    },
+  ],
+};
+
 function initials(name) {
   const parts = String(name || "").trim().split(/\s+/);
   return parts
@@ -83,21 +96,48 @@ function profileCardHtml(team, live) {
   const seasons = seasonsFor(owner);
   const champs = championshipsFor(owner);
   const trophy = trophyEmoji(champs);
+  const badges = OWNER_BADGES[owner] || [];
 
   const record = career ? `${career.wins}-${career.losses}${career.ties ? `-${career.ties}` : ""}` : "&mdash;";
+
+  const badgeEmojis = badges
+    .map((b) => `<span class="pp-badge-emoji" title="${b.label} — ${b.blurb}">${b.emoji}</span>`)
+    .join("");
+
+  const badgesSection = badges.length
+    ? `
+        <div class="pp-section">
+          <div class="pp-section-title">Claim to Fame</div>
+          <div class="pp-badges">
+            ${badges
+              .map(
+                (b) => `
+              <div class="pp-badge">
+                <span class="pp-badge-icon">${b.emoji}</span>
+                <span class="pp-badge-text">
+                  <span class="pp-badge-label">${b.label}</span>
+                  <span class="pp-badge-blurb">${b.blurb}</span>
+                </span>
+              </div>`
+              )
+              .join("")}
+          </div>
+        </div>`
+    : "";
 
   return `
     <details class="pp-card" data-pp-owner="${owner}">
       <summary>
         <span class="pp-avatar">${initials(owner)}</span>
         <span class="pp-name-wrap">
-          <span class="pp-name">${owner}${trophy ? ` <span class="pp-trophy">${trophy}</span>` : ""}</span>
+          <span class="pp-name">${owner}${trophy ? ` <span class="pp-trophy">${trophy}</span>` : ""}${badgeEmojis}</span>
           <span class="pp-team">${team.team || ""}</span>
         </span>
         <span class="pp-record">${record}</span>
       </summary>
       <div class="pp-body">
         <div class="pp-pill">${seasons.length} Season${seasons.length === 1 ? "" : "s"} Played</div>
+        ${badgesSection}
 
         <div class="pp-section">
           <div class="pp-section-title">Career Totals</div>

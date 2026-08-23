@@ -996,6 +996,33 @@ table.rb-sortable-table th.rb-sortable.active { color: var(--gold-light); }
   letter-spacing: 0.05em;
 }
 
+.pp-badge-emoji { margin-left: 5px; font-size: 0.95em; cursor: help; }
+
+.pp-badges { display: flex; flex-direction: column; gap: 8px; }
+.pp-badge {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--gold-light);
+  background: linear-gradient(135deg, rgba(170, 151, 103, 0.14), rgba(170, 151, 103, 0.05));
+}
+.pp-badge-icon {
+  font-size: 1.7rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.pp-badge-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pp-badge-label {
+  font-weight: 800;
+  color: var(--garnet);
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.pp-badge-blurb { font-size: 0.85rem; color: var(--navy); }
+
 .pp-section { margin-top: 16px; }
 .pp-section-title {
   font-size: 0.72rem;
