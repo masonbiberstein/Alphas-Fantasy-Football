@@ -21,13 +21,13 @@ export const DRAFT_MINUTE = 0;
 
 // Past champions for the Home tab. 2019-2022 are the real championship-game
 // results, pulled from the league's Game Log (see recordBookDefaults.js for
-// how). 2023-2025 aren't recoverable from that source data (no finish/seed
-// markers those years) - swap in the real winner/runner-up/score for those
-// whenever you have them handy.
+// how). 2023-2025 come from the commissioner's own per-season winner's
+// bracket tracking sheets (the AFC/NFC crossover only exists there, not in
+// ESPN or the Game Log).
 export const PAST_CHAMPIONS = [
-  { year: 2025, teamA: "Champion TBD", scoreA: "–", teamB: "Runner-Up TBD", scoreB: "–" },
-  { year: 2024, teamA: "Champion TBD", scoreA: "–", teamB: "Runner-Up TBD", scoreB: "–" },
-  { year: 2023, teamA: "Champion TBD", scoreA: "–", teamB: "Runner-Up TBD", scoreB: "–" },
+  { year: 2025, teamA: "Mike McGrath", scoreA: "120.3", teamB: "Jay Turnipseed", scoreB: "78.7" },
+  { year: 2024, teamA: "Mason Biberstein", scoreA: "169.9", teamB: "Greg MacDonald", scoreB: "126.1" },
+  { year: 2023, teamA: "Chance Lucas", scoreA: "132.6", teamB: "Michael Riedl", scoreB: "101.2" },
   { year: 2022, teamA: "Mason Biberstein", scoreA: "114.8", teamB: "Mike McGrath", scoreB: "103.1" },
   { year: 2021, teamA: "Alex Burtin", scoreA: "169.8", teamB: "Johnny Saliba", scoreB: "123.3" },
   { year: 2020, teamA: "Michael Coghlin", scoreA: "149.7", teamB: "Michael Albright", scoreB: "121.4" },
@@ -41,11 +41,11 @@ export const PAST_CHAMPIONS = [
 // reflected in `standings` below. 2023 is the exception: that year's sheet
 // has the same standings template as the others, but it was never filled
 // in (every place is blank), so there's no way to recover a winner from it -
-// left as TBD until you can confirm who won. 2024 and 2025 aren't in the
-// spreadsheet at all yet.
+// left as TBD until you can confirm who won. The league didn't run a
+// Survivor pool at all in 2024 or 2025.
 export const SURVIVOR_HISTORY = [
-  { year: 2025, winner: "Winner TBD" },
-  { year: 2024, winner: "Winner TBD" },
+  { year: 2025, winner: "Not run" },
+  { year: 2024, winner: "Not run" },
   { year: 2023, winner: "TBD (not recorded)" },
   {
     year: 2022,
