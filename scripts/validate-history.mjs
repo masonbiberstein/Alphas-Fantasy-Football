@@ -89,7 +89,9 @@ section("3. Weekly Averages vs Team Inquiry points");
 // ---------------------------------------------------------------------------
 let wkBad = 0;
 for (const wk of weekly) {
-  const seasons = teamInq.filter((r) => r.owner === wk.owner);
+  // Only seasons with real points feed the average; record-only years (null
+  // points) contribute games but no points and would wrongly drag it down.
+  const seasons = teamInq.filter((r) => r.owner === wk.owner && r.pointsFor != null);
   if (!seasons.length) continue;
   let games = 0, pf = 0, pa = 0;
   for (const s of seasons) {
@@ -128,9 +130,18 @@ let h2hBad = 0;
 for (const at of allTime) {
   const hw = h2hWinsByOwner.get(at.owner) || 0;
   const hl = h2hLossByOwner.get(at.owner) || 0;
+  // Compare against the owner's record from seasons with full game data only.
+  // "Record-only" seasons (points === null, e.g. a year whose weekly scores were
+  // only partially entered) still count toward All-Time W/L, but have no per-game
+  // H2H rows, so they're excluded from this reconciliation.
+  let fw = 0, fl = 0;
+  for (const s of teamInq.filter((r) => r.owner === at.owner && r.pointsFor != null)) {
+    const rec = parseRecord(s.record);
+    if (rec) { fw += rec.w; fl += rec.l; }
+  }
   // H2H aggregate typically excludes ties; compare wins & losses only
-  if (hw !== num(at.wins) || hl !== num(at.losses)) {
-    warn(`${at.owner}: H2H aggregate ${hw}-${hl} vs All-Time ${at.wins}-${at.losses}`);
+  if (hw !== fw || hl !== fl) {
+    warn(`${at.owner}: H2H aggregate ${hw}-${hl} vs full-data record ${fw}-${fl}`);
     h2hBad++;
   }
 }

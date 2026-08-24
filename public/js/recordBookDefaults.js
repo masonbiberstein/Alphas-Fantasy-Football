@@ -7,22 +7,29 @@
 // Stats aren't in the Game Log at all, so those are left blank/empty for the
 // commissioner to add over time.
 //
-// 2023, 2024 & 2025 end-of-year standings (endOfYearStandings + PAST_CHAMPIONS)
-// were recovered Aug 2026 from the spreadsheet's playoff Winner's/Loser's
-// "Final Standings" bracket tabs (which DO carry finishes, unlike the Game
-// Log) - champion-game scores come from the week-17 Game Log rows. Only the
-// finish order + champion-game score are filled for those years; full-season
-// per-game W/L/points for 2024-25 aren't in the sheet (only weeks 12-17 of
-// scores were kept), so the reconciled per-owner aggregate tables (teamInquiry
-// / allTimeStats W-L-PF / weeklyAverages / H2H) still cover 2019-2023 only.
+// 2023-2025 end-of-year standings (endOfYearStandings + PAST_CHAMPIONS) were
+// recovered Aug 2026 from the spreadsheet's playoff Winner's/Loser's "Final
+// Standings" bracket tabs (which DO carry finishes, unlike the Game Log) -
+// champion-game scores come from the week-17 Game Log rows.
+//
+// 2024 season stats are FULLY integrated: the "2024 Weekly Update" tab has every
+// week (1-17), so per-owner records, points, season logs (teamInquiry), career
+// totals (allTimeStats), weekly averages and head-to-head were computed from
+// those game scores and reconcile exactly. 2025 is RECORD-ONLY: its weekly tab
+// is missing the AFC games for weeks 8-12 and all of week 14, so 2025 teamInquiry
+// rows carry record + finish but pointsFor/pointsAgainst === null. All-Time W/L
+// includes 2025; All-Time points, weekly averages and H2H cover only years with
+// full game data (2019-2024). validate-history treats null-point rows as
+// "record-only" (W/L reconciles, points do not) and still passes 0/0. Backfill
+// the missing 2025 AFC scores to promote it to a full year.
+//
 // The 2023/2024/2025 Survivor pools aren't recorded in the sheet, so those
 // SURVIVOR_HISTORY winners stay TBD.
 //
 // Championship counts in allTimeStats are hand-confirmed as of Aug 2026:
 // Mason Biberstein = 2 (2022, 2024), Mike McGrath = 1 (2025), Chance Lucas
 // = 1 (2023), Michael Coghlin = 1 (2020), Alex Burtin = 1 (2021), Ross
-// Wicklund = 1 (2019) - 7 titles across 2019-2025. These are decoupled from
-// the game-log win totals, which only run through 2023.
+// Wicklund = 1 (2019) - 7 titles across 2019-2025.
 //
 // This is the single source of truth for the Record Book - the site has
 // no admin editor for it anymore (see recordbook.js). To correct or add to
@@ -32,78 +39,78 @@ export const DEFAULT_RECORD_BOOK = {
   "weeklyAverages": [
     {
       "owner": "Chance Lucas",
-      "avgFor": 131.0,
+      "avgFor": 131,
       "avgAgainst": 110.9
     },
     {
       "owner": "Mason Biberstein",
-      "avgFor": 123.3,
-      "avgAgainst": 118.1
+      "avgFor": 125,
+      "avgAgainst": 116.8
     },
     {
       "owner": "Ross Netzel",
-      "avgFor": 123.0,
+      "avgFor": 123,
       "avgAgainst": 116.7
     },
     {
       "owner": "Alex Burtin",
-      "avgFor": 121.6,
-      "avgAgainst": 114.2
+      "avgFor": 121.2,
+      "avgAgainst": 115.6
     },
     {
       "owner": "TJ Clark",
-      "avgFor": 121.4,
-      "avgAgainst": 117.1
+      "avgFor": 119.1,
+      "avgAgainst": 116.4
     },
     {
       "owner": "Ryan Stagg",
-      "avgFor": 121.2,
-      "avgAgainst": 120.6
+      "avgFor": 122.1,
+      "avgAgainst": 121.1
     },
     {
       "owner": "Michael Albright",
-      "avgFor": 121.0,
-      "avgAgainst": 115.0
+      "avgFor": 122.8,
+      "avgAgainst": 115.6
     },
     {
       "owner": "Jordan Cook",
-      "avgFor": 120.8,
-      "avgAgainst": 117.2
+      "avgFor": 120.7,
+      "avgAgainst": 116.6
     },
     {
       "owner": "Matt Denning",
-      "avgFor": 119.9,
-      "avgAgainst": 117.6
+      "avgFor": 117.1,
+      "avgAgainst": 117.8
     },
     {
       "owner": "Jacob Johnson",
-      "avgFor": 119.2,
-      "avgAgainst": 117.1
+      "avgFor": 119.1,
+      "avgAgainst": 116.5
     },
     {
       "owner": "Michael Coghlin",
-      "avgFor": 119.2,
-      "avgAgainst": 113.8
+      "avgFor": 119,
+      "avgAgainst": 114.1
     },
     {
       "owner": "Donald Smith",
-      "avgFor": 117.9,
-      "avgAgainst": 117.3
+      "avgFor": 118,
+      "avgAgainst": 116.2
     },
     {
       "owner": "Jay Turnipseed",
-      "avgFor": 117.7,
-      "avgAgainst": 114.3
+      "avgFor": 116.5,
+      "avgAgainst": 113.7
     },
     {
       "owner": "Ross Wicklund",
-      "avgFor": 117.5,
-      "avgAgainst": 115.1
+      "avgFor": 115.8,
+      "avgAgainst": 115.5
     },
     {
       "owner": "Mike McGrath",
-      "avgFor": 117.2,
-      "avgAgainst": 116.7
+      "avgFor": 117.3,
+      "avgAgainst": 117.5
     },
     {
       "owner": "Matt Pohlen",
@@ -112,267 +119,272 @@ export const DEFAULT_RECORD_BOOK = {
     },
     {
       "owner": "Gavin Rudoll",
-      "avgFor": 116.3,
-      "avgAgainst": 118.6
+      "avgFor": 116.4,
+      "avgAgainst": 119.7
     },
     {
       "owner": "Nash O'Fallon",
-      "avgFor": 116.2,
-      "avgAgainst": 119.0
+      "avgFor": 116.1,
+      "avgAgainst": 118.3
     },
     {
       "owner": "Johnny Saliba",
-      "avgFor": 115.2,
-      "avgAgainst": 112.0
+      "avgFor": 114.8,
+      "avgAgainst": 113.2
     },
     {
       "owner": "Alex Hines",
-      "avgFor": 115.2,
-      "avgAgainst": 117.4
+      "avgFor": 117.1,
+      "avgAgainst": 118.1
     },
     {
       "owner": "Chris Bernosky",
-      "avgFor": 115.1,
-      "avgAgainst": 121.2
+      "avgFor": 114.4,
+      "avgAgainst": 120.7
     },
     {
       "owner": "Jeremy Latronica",
-      "avgFor": 114.2,
-      "avgAgainst": 119.0
+      "avgFor": 116.4,
+      "avgAgainst": 118.8
     },
     {
       "owner": "Greg MacDonald",
-      "avgFor": 114.1,
-      "avgAgainst": 115.5
+      "avgFor": 117.3,
+      "avgAgainst": 115.2
     },
     {
       "owner": "Grant Earwood",
-      "avgFor": 112.2,
-      "avgAgainst": 120.1
+      "avgFor": 110.8,
+      "avgAgainst": 121.4
     },
     {
       "owner": "Nick Janusz",
-      "avgFor": 109.2,
-      "avgAgainst": 118.2
+      "avgFor": 111.2,
+      "avgAgainst": 119.5
     },
     {
       "owner": "Michael Riedl",
-      "avgFor": 108.9,
-      "avgAgainst": 114.3
+      "avgFor": 110.5,
+      "avgAgainst": 115.1
     },
     {
       "owner": "Shayne Turner",
-      "avgFor": 107.0,
+      "avgFor": 107,
       "avgAgainst": 114.3
     },
     {
       "owner": "Dustin Hejdak",
-      "avgFor": 107.0,
+      "avgFor": 107,
       "avgAgainst": 123.5
     },
     {
       "owner": "Jackson Kurtz",
       "avgFor": 96.4,
-      "avgAgainst": 115.0
+      "avgAgainst": 115
+    },
+    {
+      "owner": "Zach Shepherd",
+      "avgFor": 118.3,
+      "avgAgainst": 118.4
     }
   ],
   "allTimeStats": [
     {
       "owner": "Michael Coghlin",
-      "wins": 49,
-      "losses": 31,
+      "wins": 62,
+      "losses": 48,
       "ties": 0,
-      "pointsFor": 9539.7,
-      "pointsAgainst": 9106.5,
+      "pointsFor": 11538.2,
+      "pointsAgainst": 11072.4,
       "championships": 1
     },
     {
       "owner": "Mike McGrath",
-      "wins": 46,
-      "losses": 36,
+      "wins": 61,
+      "losses": 50,
       "ties": 0,
-      "pointsFor": 9611.7,
-      "pointsAgainst": 9567.2,
+      "pointsFor": 11495.8,
+      "pointsAgainst": 11510.3,
       "championships": 1
     },
     {
       "owner": "Alex Burtin",
-      "wins": 45,
-      "losses": 36,
+      "wins": 60,
+      "losses": 50,
       "ties": 0,
-      "pointsFor": 9850.2,
-      "pointsAgainst": 9252.4,
+      "pointsFor": 11753,
+      "pointsAgainst": 11208.4,
       "championships": 1
     },
     {
       "owner": "Jay Turnipseed",
-      "wins": 45,
-      "losses": 33,
+      "wins": 66,
+      "losses": 41,
       "ties": 0,
-      "pointsFor": 9179.8,
-      "pointsAgainst": 8913.6,
+      "pointsFor": 10953.4,
+      "pointsAgainst": 10689,
       "championships": 0
     },
     {
       "owner": "Mason Biberstein",
-      "wins": 43,
-      "losses": 36,
+      "wins": 63,
+      "losses": 45,
       "ties": 0,
-      "pointsFor": 9741.2,
-      "pointsAgainst": 9330.3,
+      "pointsFor": 11870.5,
+      "pointsAgainst": 11099.2,
       "championships": 2
     },
     {
       "owner": "Jordan Cook",
-      "wins": 43,
-      "losses": 37,
+      "wins": 58,
+      "losses": 51,
       "ties": 0,
-      "pointsFor": 9661.3,
-      "pointsAgainst": 9376.8,
+      "pointsFor": 11584.5,
+      "pointsAgainst": 11196.7,
       "championships": 0
     },
     {
       "owner": "Ryan Stagg",
-      "wins": 42,
-      "losses": 39,
+      "wins": 57,
+      "losses": 54,
       "ties": 0,
-      "pointsFor": 9813.7,
-      "pointsAgainst": 9768.2,
+      "pointsFor": 11964,
+      "pointsAgainst": 11866.6,
       "championships": 0
     },
     {
       "owner": "Gavin Rudoll",
-      "wins": 42,
-      "losses": 37,
+      "wins": 57,
+      "losses": 51,
       "ties": 0,
-      "pointsFor": 9187.5,
-      "pointsAgainst": 9371.7,
+      "pointsFor": 11057.1,
+      "pointsAgainst": 11367.3,
       "championships": 0
     },
     {
       "owner": "Johnny Saliba",
-      "wins": 42,
-      "losses": 37,
+      "wins": 57,
+      "losses": 52,
       "ties": 0,
-      "pointsFor": 9102.8,
-      "pointsAgainst": 8846.3,
+      "pointsFor": 11023.6,
+      "pointsAgainst": 10868.8,
       "championships": 0
     },
     {
       "owner": "TJ Clark",
-      "wins": 41,
-      "losses": 39,
+      "wins": 51,
+      "losses": 58,
       "ties": 0,
-      "pointsFor": 9711.5,
-      "pointsAgainst": 9370.8,
+      "pointsFor": 11436.7,
+      "pointsAgainst": 11176.5,
       "championships": 0
     },
     {
       "owner": "Ross Wicklund",
-      "wins": 41,
-      "losses": 38,
+      "wins": 52,
+      "losses": 56,
       "ties": 0,
-      "pointsFor": 9279.7,
-      "pointsAgainst": 9091.8,
+      "pointsFor": 11000.7,
+      "pointsAgainst": 10975.5,
       "championships": 1
     },
     {
       "owner": "Matt Denning",
-      "wins": 40,
-      "losses": 40,
+      "wins": 47,
+      "losses": 62,
       "ties": 0,
-      "pointsFor": 9593.8,
-      "pointsAgainst": 9409.4,
+      "pointsFor": 11241.4,
+      "pointsAgainst": 11312.4,
       "championships": 0
     },
     {
       "owner": "Jacob Johnson",
-      "wins": 39,
-      "losses": 40,
+      "wins": 55,
+      "losses": 53,
       "ties": 0,
-      "pointsFor": 9418.5,
-      "pointsAgainst": 9250.7,
+      "pointsFor": 11311.7,
+      "pointsAgainst": 11066.4,
       "championships": 0
     },
     {
       "owner": "Greg MacDonald",
-      "wins": 39,
-      "losses": 41,
+      "wins": 58,
+      "losses": 51,
       "ties": 0,
-      "pointsFor": 9125.5,
-      "pointsAgainst": 9239.0,
+      "pointsFor": 11256.1,
+      "pointsAgainst": 11056.2,
       "championships": 0
     },
     {
       "owner": "Donald Smith",
-      "wins": 38,
-      "losses": 42,
+      "wins": 52,
+      "losses": 58,
       "ties": 0,
-      "pointsFor": 9430.9,
-      "pointsAgainst": 9380.5,
+      "pointsFor": 11448.2,
+      "pointsAgainst": 11275.6,
       "championships": 0
     },
     {
       "owner": "Chris Bernosky",
-      "wins": 37,
-      "losses": 42,
+      "wins": 51,
+      "losses": 57,
       "ties": 0,
-      "pointsFor": 9090.3,
-      "pointsAgainst": 9578.6,
+      "pointsFor": 10863.9,
+      "pointsAgainst": 11468.3,
       "championships": 0
     },
     {
       "owner": "Nash O'Fallon",
-      "wins": 36,
-      "losses": 44,
+      "wins": 54,
+      "losses": 55,
       "ties": 0,
-      "pointsFor": 9299.7,
-      "pointsAgainst": 9516.3,
+      "pointsFor": 11147.4,
+      "pointsAgainst": 11357.7,
       "championships": 0
     },
     {
       "owner": "Jeremy Latronica",
-      "wins": 35,
-      "losses": 45,
+      "wins": 51,
+      "losses": 58,
       "ties": 0,
-      "pointsFor": 9135.2,
-      "pointsAgainst": 9517.1,
+      "pointsFor": 11174.5,
+      "pointsAgainst": 11402.9,
       "championships": 0
     },
     {
       "owner": "Michael Albright",
-      "wins": 35,
-      "losses": 28,
+      "wins": 53,
+      "losses": 40,
       "ties": 0,
-      "pointsFor": 7622.9,
-      "pointsAgainst": 7246.9,
+      "pointsFor": 9820.2,
+      "pointsAgainst": 9248.4,
       "championships": 0
     },
     {
       "owner": "Grant Earwood",
-      "wins": 32,
-      "losses": 48,
+      "wins": 42,
+      "losses": 68,
       "ties": 0,
-      "pointsFor": 8973.5,
-      "pointsAgainst": 9609.3,
+      "pointsFor": 10747.8,
+      "pointsAgainst": 11777,
       "championships": 0
     },
     {
       "owner": "Michael Riedl",
-      "wins": 32,
-      "losses": 45,
+      "wins": 46,
+      "losses": 61,
       "ties": 0,
-      "pointsFor": 8385.6,
-      "pointsAgainst": 8797.3,
+      "pointsFor": 10387.6,
+      "pointsAgainst": 10816.6,
       "championships": 0
     },
     {
       "owner": "Nick Janusz",
-      "wins": 26,
-      "losses": 39,
+      "wins": 40,
+      "losses": 54,
       "ties": 0,
-      "pointsFor": 7099.6,
-      "pointsAgainst": 7686.2,
+      "pointsFor": 9004.4,
+      "pointsAgainst": 9682.2,
       "championships": 0
     },
     {
@@ -386,11 +398,11 @@ export const DEFAULT_RECORD_BOOK = {
     },
     {
       "owner": "Alex Hines",
-      "wins": 20,
-      "losses": 28,
+      "wins": 35,
+      "losses": 43,
       "ties": 0,
-      "pointsFor": 5530.6,
-      "pointsAgainst": 5635.3,
+      "pointsFor": 7613.8,
+      "pointsAgainst": 7676.1,
       "championships": 0
     },
     {
@@ -398,7 +410,7 @@ export const DEFAULT_RECORD_BOOK = {
       "wins": 17,
       "losses": 30,
       "ties": 0,
-      "pointsFor": 5028.0,
+      "pointsFor": 5028,
       "pointsAgainst": 5803.5,
       "championships": 0
     },
@@ -436,6 +448,15 @@ export const DEFAULT_RECORD_BOOK = {
       "ties": 0,
       "pointsFor": 1541.8,
       "pointsAgainst": 1840.6,
+      "championships": 0
+    },
+    {
+      "owner": "Zach Shepherd",
+      "wins": 12,
+      "losses": 17,
+      "ties": 0,
+      "pointsFor": 1892.8,
+      "pointsAgainst": 1894.1,
       "championships": 0
     }
   ],
@@ -524,7 +545,7 @@ export const DEFAULT_RECORD_BOOK = {
       "team": "",
       "record": "11-5",
       "pointsFor": 2065.7,
-      "pointsAgainst": 1736.0,
+      "pointsAgainst": 1736,
       "finish": 12
     },
     {
@@ -541,7 +562,7 @@ export const DEFAULT_RECORD_BOOK = {
       "owner": "Alex Hines",
       "team": "",
       "record": "5-11",
-      "pointsFor": 1864.0,
+      "pointsFor": 1864,
       "pointsAgainst": 1971.6,
       "finish": 23
     },
@@ -550,7 +571,7 @@ export const DEFAULT_RECORD_BOOK = {
       "owner": "Alex Hines",
       "team": "",
       "record": "10-6",
-      "pointsFor": 1814.0,
+      "pointsFor": 1814,
       "pointsAgainst": 1797.6,
       "finish": 9
     },
@@ -577,7 +598,7 @@ export const DEFAULT_RECORD_BOOK = {
       "owner": "Chance Lucas",
       "team": "",
       "record": "13-3",
-      "pointsFor": 2147.0,
+      "pointsFor": 2147,
       "pointsAgainst": 1724.9,
       "finish": ""
     },
@@ -623,7 +644,7 @@ export const DEFAULT_RECORD_BOOK = {
       "team": "",
       "record": "6-10",
       "pointsFor": 1871.3,
-      "pointsAgainst": 1993.0,
+      "pointsAgainst": 1993,
       "finish": ""
     },
     {
@@ -641,7 +662,7 @@ export const DEFAULT_RECORD_BOOK = {
       "team": "",
       "record": "8-9",
       "pointsFor": 2096.6,
-      "pointsAgainst": 2022.0,
+      "pointsAgainst": 2022,
       "finish": 7
     },
     {
@@ -650,7 +671,7 @@ export const DEFAULT_RECORD_BOOK = {
       "team": "",
       "record": "10-6",
       "pointsFor": 2003.2,
-      "pointsAgainst": 1841.0,
+      "pointsAgainst": 1841,
       "finish": 9
     },
     {
@@ -686,7 +707,7 @@ export const DEFAULT_RECORD_BOOK = {
       "team": "",
       "record": "3-12",
       "pointsFor": 1486.4,
-      "pointsAgainst": 1875.0,
+      "pointsAgainst": 1875,
       "finish": 22
     },
     {
@@ -695,7 +716,7 @@ export const DEFAULT_RECORD_BOOK = {
       "team": "",
       "record": "6-11",
       "pointsFor": 1792.9,
-      "pointsAgainst": 2026.0,
+      "pointsAgainst": 2026,
       "finish": 13
     },
     {
@@ -749,7 +770,7 @@ export const DEFAULT_RECORD_BOOK = {
       "team": "",
       "record": "5-10",
       "pointsFor": 1710.8,
-      "pointsAgainst": 1790.0,
+      "pointsAgainst": 1790,
       "finish": 20
     },
     {
@@ -766,7 +787,7 @@ export const DEFAULT_RECORD_BOOK = {
       "owner": "Grant Earwood",
       "team": "",
       "record": "6-10",
-      "pointsFor": 1757.0,
+      "pointsFor": 1757,
       "pointsAgainst": 1894.5,
       "finish": 21
     },
@@ -812,7 +833,7 @@ export const DEFAULT_RECORD_BOOK = {
       "team": "",
       "record": "5-12",
       "pointsFor": 1878.4,
-      "pointsAgainst": 2162.0,
+      "pointsAgainst": 2162,
       "finish": 16
     },
     {
@@ -874,8 +895,8 @@ export const DEFAULT_RECORD_BOOK = {
       "owner": "Jacob Johnson",
       "team": "",
       "record": "7-9",
-      "pointsFor": 1740.0,
-      "pointsAgainst": 1738.0,
+      "pointsFor": 1740,
+      "pointsAgainst": 1738,
       "finish": 10
     },
     {
@@ -883,7 +904,7 @@ export const DEFAULT_RECORD_BOOK = {
       "owner": "Jacob Johnson",
       "team": "",
       "record": "10-6",
-      "pointsFor": 1990.0,
+      "pointsFor": 1990,
       "pointsAgainst": 1873.9,
       "finish": ""
     },
@@ -892,7 +913,7 @@ export const DEFAULT_RECORD_BOOK = {
       "owner": "Jay Turnipseed",
       "team": "",
       "record": "9-6",
-      "pointsFor": 1795.0,
+      "pointsFor": 1795,
       "pointsAgainst": 1711.2,
       "finish": 9
     },
@@ -901,8 +922,8 @@ export const DEFAULT_RECORD_BOOK = {
       "owner": "Jay Turnipseed",
       "team": "",
       "record": "6-9",
-      "pointsFor": 1634.0,
-      "pointsAgainst": 1756.0,
+      "pointsFor": 1634,
+      "pointsAgainst": 1756,
       "finish": 19
     },
     {
@@ -910,7 +931,7 @@ export const DEFAULT_RECORD_BOOK = {
       "owner": "Jay Turnipseed",
       "team": "",
       "record": "11-5",
-      "pointsFor": 1990.0,
+      "pointsFor": 1990,
       "pointsAgainst": 1786.7,
       "finish": 8
     },
@@ -973,7 +994,7 @@ export const DEFAULT_RECORD_BOOK = {
       "owner": "Jeremy Latronica",
       "team": "",
       "record": "8-8",
-      "pointsFor": 1861.0,
+      "pointsFor": 1861,
       "pointsAgainst": 2057.4,
       "finish": ""
     },
@@ -983,7 +1004,7 @@ export const DEFAULT_RECORD_BOOK = {
       "team": "",
       "record": "10-5",
       "pointsFor": 1817.1,
-      "pointsAgainst": 1560.0,
+      "pointsAgainst": 1560,
       "finish": 3
     },
     {
@@ -1072,7 +1093,7 @@ export const DEFAULT_RECORD_BOOK = {
       "owner": "Mason Biberstein",
       "team": "",
       "record": "6-9",
-      "pointsFor": 1807.0,
+      "pointsFor": 1807,
       "pointsAgainst": 1952.6,
       "finish": 22
     },
@@ -1217,7 +1238,7 @@ export const DEFAULT_RECORD_BOOK = {
       "team": "",
       "record": "12-4",
       "pointsFor": 2028.8,
-      "pointsAgainst": 1805.0,
+      "pointsAgainst": 1805,
       "finish": 1
     },
     {
@@ -1262,7 +1283,7 @@ export const DEFAULT_RECORD_BOOK = {
       "team": "",
       "record": "5-10",
       "pointsFor": 1589.4,
-      "pointsAgainst": 1729.0,
+      "pointsAgainst": 1729,
       "finish": 24
     },
     {
@@ -1351,7 +1372,7 @@ export const DEFAULT_RECORD_BOOK = {
       "owner": "Nash O'Fallon",
       "team": "",
       "record": "10-5",
-      "pointsFor": 2099.0,
+      "pointsFor": 2099,
       "pointsAgainst": 1675.4,
       "finish": 11
     },
@@ -1360,7 +1381,7 @@ export const DEFAULT_RECORD_BOOK = {
       "owner": "Nash O'Fallon",
       "team": "",
       "record": "9-8",
-      "pointsFor": 1928.0,
+      "pointsFor": 1928,
       "pointsAgainst": 1931.1,
       "finish": 6
     },
@@ -1432,7 +1453,7 @@ export const DEFAULT_RECORD_BOOK = {
       "owner": "Ross Wicklund",
       "team": "",
       "record": "12-3",
-      "pointsFor": 2165.0,
+      "pointsFor": 2165,
       "pointsAgainst": 1748.2,
       "finish": 1
     },
@@ -1459,7 +1480,7 @@ export const DEFAULT_RECORD_BOOK = {
       "owner": "Ross Wicklund",
       "team": "",
       "record": "6-10",
-      "pointsFor": 1813.0,
+      "pointsFor": 1813,
       "pointsAgainst": 1860.1,
       "finish": 20
     },
@@ -1468,8 +1489,8 @@ export const DEFAULT_RECORD_BOOK = {
       "owner": "Ross Wicklund",
       "team": "",
       "record": "7-9",
-      "pointsFor": 1696.0,
-      "pointsAgainst": 1840.0,
+      "pointsFor": 1696,
+      "pointsAgainst": 1840,
       "finish": ""
     },
     {
@@ -1570,13 +1591,445 @@ export const DEFAULT_RECORD_BOOK = {
       "pointsFor": 2146.3,
       "pointsAgainst": 1994.2,
       "finish": ""
+    },
+    {
+      "year": 2024,
+      "owner": "Alex Burtin",
+      "team": "",
+      "record": "8-8",
+      "pointsFor": 1902.8,
+      "pointsAgainst": 1956,
+      "finish": 9
+    },
+    {
+      "year": 2024,
+      "owner": "Alex Hines",
+      "team": "",
+      "record": "7-10",
+      "pointsFor": 2083.2,
+      "pointsAgainst": 2040.8,
+      "finish": 18
+    },
+    {
+      "year": 2024,
+      "owner": "Chris Bernosky",
+      "team": "",
+      "record": "8-8",
+      "pointsFor": 1773.6,
+      "pointsAgainst": 1889.7,
+      "finish": 10
+    },
+    {
+      "year": 2024,
+      "owner": "Donald Smith",
+      "team": "",
+      "record": "9-8",
+      "pointsFor": 2017.3,
+      "pointsAgainst": 1895.1,
+      "finish": 8
+    },
+    {
+      "year": 2024,
+      "owner": "Gavin Rudoll",
+      "team": "",
+      "record": "6-10",
+      "pointsFor": 1869.6,
+      "pointsAgainst": 1995.6,
+      "finish": 12
+    },
+    {
+      "year": 2024,
+      "owner": "Grant Earwood",
+      "team": "",
+      "record": "6-11",
+      "pointsFor": 1774.3,
+      "pointsAgainst": 2167.7,
+      "finish": 20
+    },
+    {
+      "year": 2024,
+      "owner": "Greg MacDonald",
+      "team": "",
+      "record": "12-4",
+      "pointsFor": 2130.6,
+      "pointsAgainst": 1817.2,
+      "finish": 2
+    },
+    {
+      "year": 2024,
+      "owner": "Jacob Johnson",
+      "team": "",
+      "record": "8-8",
+      "pointsFor": 1893.2,
+      "pointsAgainst": 1815.7,
+      "finish": 11
+    },
+    {
+      "year": 2024,
+      "owner": "Jay Turnipseed",
+      "team": "",
+      "record": "10-6",
+      "pointsFor": 1773.6,
+      "pointsAgainst": 1775.4,
+      "finish": 4
+    },
+    {
+      "year": 2024,
+      "owner": "Jeremy Latronica",
+      "team": "",
+      "record": "9-7",
+      "pointsFor": 2039.3,
+      "pointsAgainst": 1885.8,
+      "finish": 13
+    },
+    {
+      "year": 2024,
+      "owner": "Johnny Saliba",
+      "team": "",
+      "record": "6-11",
+      "pointsFor": 1920.8,
+      "pointsAgainst": 2022.5,
+      "finish": 19
+    },
+    {
+      "year": 2024,
+      "owner": "Jordan Cook",
+      "team": "",
+      "record": "7-9",
+      "pointsFor": 1923.2,
+      "pointsAgainst": 1819.9,
+      "finish": 14
+    },
+    {
+      "year": 2024,
+      "owner": "Mason Biberstein",
+      "team": "",
+      "record": "13-3",
+      "pointsFor": 2129.3,
+      "pointsAgainst": 1768.9,
+      "finish": 1
+    },
+    {
+      "year": 2024,
+      "owner": "Matt Denning",
+      "team": "",
+      "record": "4-12",
+      "pointsFor": 1647.6,
+      "pointsAgainst": 1903,
+      "finish": 22
+    },
+    {
+      "year": 2024,
+      "owner": "Michael Albright",
+      "team": "",
+      "record": "11-6",
+      "pointsFor": 2197.3,
+      "pointsAgainst": 2001.5,
+      "finish": 5
+    },
+    {
+      "year": 2024,
+      "owner": "Michael Coghlin",
+      "team": "",
+      "record": "7-10",
+      "pointsFor": 1998.5,
+      "pointsAgainst": 1965.9,
+      "finish": 16
+    },
+    {
+      "year": 2024,
+      "owner": "Michael Riedl",
+      "team": "",
+      "record": "11-6",
+      "pointsFor": 2002,
+      "pointsAgainst": 2019.3,
+      "finish": 7
+    },
+    {
+      "year": 2024,
+      "owner": "Mike McGrath",
+      "team": "",
+      "record": "8-8",
+      "pointsFor": 1884.1,
+      "pointsAgainst": 1943.1,
+      "finish": 15
+    },
+    {
+      "year": 2024,
+      "owner": "Nash O'Fallon",
+      "team": "",
+      "record": "10-6",
+      "pointsFor": 1847.7,
+      "pointsAgainst": 1841.4,
+      "finish": 3
+    },
+    {
+      "year": 2024,
+      "owner": "Nick Janusz",
+      "team": "",
+      "record": "8-8",
+      "pointsFor": 1904.8,
+      "pointsAgainst": 1996,
+      "finish": 17
+    },
+    {
+      "year": 2024,
+      "owner": "Ross Wicklund",
+      "team": "",
+      "record": "5-11",
+      "pointsFor": 1721,
+      "pointsAgainst": 1883.7,
+      "finish": 24
+    },
+    {
+      "year": 2024,
+      "owner": "Ryan Stagg",
+      "team": "",
+      "record": "10-7",
+      "pointsFor": 2150.3,
+      "pointsAgainst": 2098.4,
+      "finish": 6
+    },
+    {
+      "year": 2024,
+      "owner": "TJ Clark",
+      "team": "",
+      "record": "6-10",
+      "pointsFor": 1725.2,
+      "pointsAgainst": 1805.7,
+      "finish": 23
+    },
+    {
+      "year": 2024,
+      "owner": "Zach Shepherd",
+      "team": "",
+      "record": "7-9",
+      "pointsFor": 1892.8,
+      "pointsAgainst": 1894.1,
+      "finish": 21
+    },
+    {
+      "year": 2025,
+      "owner": "Alex Burtin",
+      "team": "",
+      "record": "7-6",
+      "pointsFor": null,
+      "pointsAgainst": null,
+      "finish": 9
+    },
+    {
+      "year": 2025,
+      "owner": "Alex Hines",
+      "team": "",
+      "record": "8-5",
+      "pointsFor": null,
+      "pointsAgainst": null,
+      "finish": 4
+    },
+    {
+      "year": 2025,
+      "owner": "Chris Bernosky",
+      "team": "",
+      "record": "6-7",
+      "pointsFor": null,
+      "pointsAgainst": null,
+      "finish": 18
+    },
+    {
+      "year": 2025,
+      "owner": "Donald Smith",
+      "team": "",
+      "record": "5-8",
+      "pointsFor": null,
+      "pointsAgainst": null,
+      "finish": 22
+    },
+    {
+      "year": 2025,
+      "owner": "Gavin Rudoll",
+      "team": "",
+      "record": "9-4",
+      "pointsFor": null,
+      "pointsAgainst": null,
+      "finish": 5
+    },
+    {
+      "year": 2025,
+      "owner": "Grant Earwood",
+      "team": "",
+      "record": "4-9",
+      "pointsFor": null,
+      "pointsAgainst": null,
+      "finish": 20
+    },
+    {
+      "year": 2025,
+      "owner": "Greg MacDonald",
+      "team": "",
+      "record": "7-6",
+      "pointsFor": null,
+      "pointsAgainst": null,
+      "finish": 10
+    },
+    {
+      "year": 2025,
+      "owner": "Jacob Johnson",
+      "team": "",
+      "record": "8-5",
+      "pointsFor": null,
+      "pointsAgainst": null,
+      "finish": 3
+    },
+    {
+      "year": 2025,
+      "owner": "Jay Turnipseed",
+      "team": "",
+      "record": "11-2",
+      "pointsFor": null,
+      "pointsAgainst": null,
+      "finish": 2
+    },
+    {
+      "year": 2025,
+      "owner": "Jeremy Latronica",
+      "team": "",
+      "record": "7-6",
+      "pointsFor": null,
+      "pointsAgainst": null,
+      "finish": 12
+    },
+    {
+      "year": 2025,
+      "owner": "Johnny Saliba",
+      "team": "",
+      "record": "9-4",
+      "pointsFor": null,
+      "pointsAgainst": null,
+      "finish": 6
+    },
+    {
+      "year": 2025,
+      "owner": "Jordan Cook",
+      "team": "",
+      "record": "8-5",
+      "pointsFor": null,
+      "pointsAgainst": null,
+      "finish": 7
+    },
+    {
+      "year": 2025,
+      "owner": "Mason Biberstein",
+      "team": "",
+      "record": "7-6",
+      "pointsFor": null,
+      "pointsAgainst": null,
+      "finish": 17
+    },
+    {
+      "year": 2025,
+      "owner": "Matt Denning",
+      "team": "",
+      "record": "3-10",
+      "pointsFor": null,
+      "pointsAgainst": null,
+      "finish": 14
+    },
+    {
+      "year": 2025,
+      "owner": "Michael Albright",
+      "team": "",
+      "record": "7-6",
+      "pointsFor": null,
+      "pointsAgainst": null,
+      "finish": 19
+    },
+    {
+      "year": 2025,
+      "owner": "Michael Coghlin",
+      "team": "",
+      "record": "6-7",
+      "pointsFor": null,
+      "pointsAgainst": null,
+      "finish": 11
+    },
+    {
+      "year": 2025,
+      "owner": "Michael Riedl",
+      "team": "",
+      "record": "3-10",
+      "pointsFor": null,
+      "pointsAgainst": null,
+      "finish": 23
+    },
+    {
+      "year": 2025,
+      "owner": "Mike McGrath",
+      "team": "",
+      "record": "7-6",
+      "pointsFor": null,
+      "pointsAgainst": null,
+      "finish": 1
+    },
+    {
+      "year": 2025,
+      "owner": "Nash O'Fallon",
+      "team": "",
+      "record": "8-5",
+      "pointsFor": null,
+      "pointsAgainst": null,
+      "finish": 8
+    },
+    {
+      "year": 2025,
+      "owner": "Nick Janusz",
+      "team": "",
+      "record": "6-7",
+      "pointsFor": null,
+      "pointsAgainst": null,
+      "finish": 16
+    },
+    {
+      "year": 2025,
+      "owner": "Ross Wicklund",
+      "team": "",
+      "record": "6-7",
+      "pointsFor": null,
+      "pointsAgainst": null,
+      "finish": 15
+    },
+    {
+      "year": 2025,
+      "owner": "Ryan Stagg",
+      "team": "",
+      "record": "5-8",
+      "pointsFor": null,
+      "pointsAgainst": null,
+      "finish": 24
+    },
+    {
+      "year": 2025,
+      "owner": "TJ Clark",
+      "team": "",
+      "record": "4-9",
+      "pointsFor": null,
+      "pointsAgainst": null,
+      "finish": 13
+    },
+    {
+      "year": 2025,
+      "owner": "Zach Shepherd",
+      "team": "",
+      "record": "5-8",
+      "pointsFor": null,
+      "pointsAgainst": null,
+      "finish": 21
     }
   ],
   "headToHeadInquiry": [
     {
       "ownerA": "Alex Burtin",
       "ownerB": "Alex Hines",
-      "aWins": 1,
+      "aWins": 2,
       "bWins": 2,
       "ties": 0
     },
@@ -1590,7 +2043,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Alex Burtin",
       "ownerB": "Chris Bernosky",
-      "aWins": 5,
+      "aWins": 6,
       "bWins": 1,
       "ties": 0
     },
@@ -1619,20 +2072,20 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Alex Burtin",
       "ownerB": "Grant Earwood",
       "aWins": 7,
-      "bWins": 2,
+      "bWins": 3,
       "ties": 0
     },
     {
       "ownerA": "Alex Burtin",
       "ownerB": "Greg MacDonald",
       "aWins": 2,
-      "bWins": 0,
+      "bWins": 1,
       "ties": 0
     },
     {
       "ownerA": "Alex Burtin",
       "ownerB": "Jacob Johnson",
-      "aWins": 0,
+      "aWins": 2,
       "bWins": 2,
       "ties": 0
     },
@@ -1640,20 +2093,20 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Alex Burtin",
       "ownerB": "Jay Turnipseed",
       "aWins": 1,
-      "bWins": 2,
+      "bWins": 3,
       "ties": 0
     },
     {
       "ownerA": "Alex Burtin",
       "ownerB": "Jeremy Latronica",
-      "aWins": 3,
+      "aWins": 4,
       "bWins": 1,
       "ties": 0
     },
     {
       "ownerA": "Alex Burtin",
       "ownerB": "Johnny Saliba",
-      "aWins": 1,
+      "aWins": 2,
       "bWins": 3,
       "ties": 0
     },
@@ -1674,7 +2127,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Alex Burtin",
       "ownerB": "Matt Denning",
-      "aWins": 0,
+      "aWins": 1,
       "bWins": 1,
       "ties": 0
     },
@@ -1696,13 +2149,13 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Alex Burtin",
       "ownerB": "Michael Riedl",
       "aWins": 1,
-      "bWins": 0,
+      "bWins": 3,
       "ties": 0
     },
     {
       "ownerA": "Alex Burtin",
       "ownerB": "Mike McGrath",
-      "aWins": 1,
+      "aWins": 2,
       "bWins": 1,
       "ties": 0
     },
@@ -1724,14 +2177,14 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Alex Burtin",
       "ownerB": "Ross Wicklund",
       "aWins": 2,
-      "bWins": 2,
+      "bWins": 3,
       "ties": 0
     },
     {
       "ownerA": "Alex Burtin",
       "ownerB": "Ryan Stagg",
       "aWins": 1,
-      "bWins": 3,
+      "bWins": 4,
       "ties": 0
     },
     {
@@ -1787,13 +2240,13 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Alex Hines",
       "ownerB": "Greg MacDonald",
       "aWins": 2,
-      "bWins": 1,
+      "bWins": 2,
       "ties": 0
     },
     {
       "ownerA": "Alex Hines",
       "ownerB": "Jacob Johnson",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 0,
       "ties": 0
     },
@@ -1801,21 +2254,21 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Alex Hines",
       "ownerB": "Jay Turnipseed",
       "aWins": 1,
-      "bWins": 1,
-      "ties": 0
-    },
-    {
-      "ownerA": "Alex Hines",
-      "ownerB": "Jeremy Latronica",
-      "aWins": 1,
       "bWins": 2,
       "ties": 0
     },
     {
       "ownerA": "Alex Hines",
+      "ownerB": "Jeremy Latronica",
+      "aWins": 2,
+      "bWins": 3,
+      "ties": 0
+    },
+    {
+      "ownerA": "Alex Hines",
       "ownerB": "Johnny Saliba",
-      "aWins": 0,
-      "bWins": 1,
+      "aWins": 1,
+      "bWins": 2,
       "ties": 0
     },
     {
@@ -1835,8 +2288,8 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Alex Hines",
       "ownerB": "Matt Denning",
-      "aWins": 2,
-      "bWins": 4,
+      "aWins": 4,
+      "bWins": 5,
       "ties": 0
     },
     {
@@ -1857,13 +2310,13 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Alex Hines",
       "ownerB": "Michael Riedl",
       "aWins": 1,
-      "bWins": 1,
+      "bWins": 2,
       "ties": 0
     },
     {
       "ownerA": "Alex Hines",
       "ownerB": "Mike McGrath",
-      "aWins": 0,
+      "aWins": 1,
       "bWins": 1,
       "ties": 0
     },
@@ -1871,13 +2324,13 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Alex Hines",
       "ownerB": "Nick Janusz",
       "aWins": 1,
-      "bWins": 2,
+      "bWins": 3,
       "ties": 0
     },
     {
       "ownerA": "Alex Hines",
       "ownerB": "Ross Wicklund",
-      "aWins": 0,
+      "aWins": 1,
       "bWins": 1,
       "ties": 0
     },
@@ -1885,7 +2338,7 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Alex Hines",
       "ownerB": "Ryan Stagg",
       "aWins": 1,
-      "bWins": 0,
+      "bWins": 2,
       "ties": 0
     },
     {
@@ -2018,7 +2471,7 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Chris Bernosky",
       "ownerB": "Donald Smith",
       "aWins": 4,
-      "bWins": 1,
+      "bWins": 3,
       "ties": 0
     },
     {
@@ -2031,14 +2484,14 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Chris Bernosky",
       "ownerB": "Gavin Rudoll",
-      "aWins": 2,
+      "aWins": 4,
       "bWins": 1,
       "ties": 0
     },
     {
       "ownerA": "Chris Bernosky",
       "ownerB": "Grant Earwood",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 4,
       "ties": 0
     },
@@ -2080,15 +2533,15 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Chris Bernosky",
       "ownerB": "Jordan Cook",
-      "aWins": 3,
+      "aWins": 4,
       "bWins": 2,
       "ties": 0
     },
     {
       "ownerA": "Chris Bernosky",
       "ownerB": "Mason Biberstein",
-      "aWins": 5,
-      "bWins": 4,
+      "aWins": 6,
+      "bWins": 5,
       "ties": 0
     },
     {
@@ -2108,8 +2561,8 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Chris Bernosky",
       "ownerB": "Michael Coghlin",
-      "aWins": 2,
-      "bWins": 3,
+      "aWins": 3,
+      "bWins": 4,
       "ties": 0
     },
     {
@@ -2122,14 +2575,14 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Chris Bernosky",
       "ownerB": "Nash O'Fallon",
-      "aWins": 4,
+      "aWins": 5,
       "bWins": 1,
       "ties": 0
     },
     {
       "ownerA": "Chris Bernosky",
       "ownerB": "Nick Janusz",
-      "aWins": 1,
+      "aWins": 2,
       "bWins": 1,
       "ties": 0
     },
@@ -2165,7 +2618,7 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Chris Bernosky",
       "ownerB": "TJ Clark",
       "aWins": 0,
-      "bWins": 1,
+      "bWins": 2,
       "ties": 0
     },
     {
@@ -2178,14 +2631,14 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Donald Smith",
       "ownerB": "Gavin Rudoll",
-      "aWins": 1,
+      "aWins": 2,
       "bWins": 1,
       "ties": 0
     },
     {
       "ownerA": "Donald Smith",
       "ownerB": "Grant Earwood",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 2,
       "ties": 0
     },
@@ -2213,7 +2666,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Donald Smith",
       "ownerB": "Jay Turnipseed",
-      "aWins": 4,
+      "aWins": 5,
       "bWins": 3,
       "ties": 0
     },
@@ -2234,7 +2687,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Donald Smith",
       "ownerB": "Jordan Cook",
-      "aWins": 3,
+      "aWins": 4,
       "bWins": 3,
       "ties": 0
     },
@@ -2242,20 +2695,20 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Donald Smith",
       "ownerB": "Mason Biberstein",
       "aWins": 1,
-      "bWins": 1,
+      "bWins": 4,
       "ties": 0
     },
     {
       "ownerA": "Donald Smith",
       "ownerB": "Michael Albright",
       "aWins": 0,
-      "bWins": 1,
+      "bWins": 3,
       "ties": 0
     },
     {
       "ownerA": "Donald Smith",
       "ownerB": "Michael Coghlin",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 3,
       "ties": 0
     },
@@ -2263,7 +2716,7 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Donald Smith",
       "ownerB": "Michael Riedl",
       "aWins": 3,
-      "bWins": 0,
+      "bWins": 1,
       "ties": 0
     },
     {
@@ -2277,13 +2730,13 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Donald Smith",
       "ownerB": "Nash O'Fallon",
       "aWins": 0,
-      "bWins": 3,
+      "bWins": 4,
       "ties": 0
     },
     {
       "ownerA": "Donald Smith",
       "ownerB": "Nick Janusz",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 1,
       "ties": 0
     },
@@ -2304,7 +2757,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Donald Smith",
       "ownerB": "TJ Clark",
-      "aWins": 1,
+      "aWins": 2,
       "bWins": 2,
       "ties": 0
     },
@@ -2438,7 +2891,7 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Gavin Rudoll",
       "ownerB": "Grant Earwood",
       "aWins": 2,
-      "bWins": 1,
+      "bWins": 2,
       "ties": 0
     },
     {
@@ -2452,7 +2905,7 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Gavin Rudoll",
       "ownerB": "Jacob Johnson",
       "aWins": 3,
-      "bWins": 1,
+      "bWins": 2,
       "ties": 0
     },
     {
@@ -2479,7 +2932,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Gavin Rudoll",
       "ownerB": "Jordan Cook",
-      "aWins": 0,
+      "aWins": 1,
       "bWins": 1,
       "ties": 0
     },
@@ -2487,7 +2940,7 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Gavin Rudoll",
       "ownerB": "Mason Biberstein",
       "aWins": 4,
-      "bWins": 2,
+      "bWins": 3,
       "ties": 0
     },
     {
@@ -2508,21 +2961,21 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Gavin Rudoll",
       "ownerB": "Michael Albright",
       "aWins": 0,
-      "bWins": 2,
+      "bWins": 4,
       "ties": 0
     },
     {
       "ownerA": "Gavin Rudoll",
       "ownerB": "Michael Coghlin",
       "aWins": 2,
-      "bWins": 2,
+      "bWins": 3,
       "ties": 0
     },
     {
       "ownerA": "Gavin Rudoll",
       "ownerB": "Michael Riedl",
       "aWins": 5,
-      "bWins": 2,
+      "bWins": 3,
       "ties": 0
     },
     {
@@ -2535,14 +2988,14 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Gavin Rudoll",
       "ownerB": "Nash O'Fallon",
-      "aWins": 3,
+      "aWins": 4,
       "bWins": 1,
       "ties": 0
     },
     {
       "ownerA": "Gavin Rudoll",
       "ownerB": "Nick Janusz",
-      "aWins": 1,
+      "aWins": 2,
       "bWins": 1,
       "ties": 0
     },
@@ -2577,7 +3030,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Gavin Rudoll",
       "ownerB": "TJ Clark",
-      "aWins": 2,
+      "aWins": 4,
       "bWins": 3,
       "ties": 0
     },
@@ -2613,20 +3066,20 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Grant Earwood",
       "ownerB": "Johnny Saliba",
       "aWins": 1,
-      "bWins": 1,
-      "ties": 0
-    },
-    {
-      "ownerA": "Grant Earwood",
-      "ownerB": "Jordan Cook",
-      "aWins": 1,
       "bWins": 2,
       "ties": 0
     },
     {
       "ownerA": "Grant Earwood",
+      "ownerB": "Jordan Cook",
+      "aWins": 2,
+      "bWins": 4,
+      "ties": 0
+    },
+    {
+      "ownerA": "Grant Earwood",
       "ownerB": "Mason Biberstein",
-      "aWins": 1,
+      "aWins": 2,
       "bWins": 4,
       "ties": 0
     },
@@ -2641,13 +3094,13 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Grant Earwood",
       "ownerB": "Michael Albright",
       "aWins": 1,
-      "bWins": 0,
+      "bWins": 1,
       "ties": 0
     },
     {
       "ownerA": "Grant Earwood",
       "ownerB": "Michael Coghlin",
-      "aWins": 1,
+      "aWins": 2,
       "bWins": 4,
       "ties": 0
     },
@@ -2669,14 +3122,14 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Grant Earwood",
       "ownerB": "Nash O'Fallon",
       "aWins": 0,
-      "bWins": 2,
+      "bWins": 3,
       "ties": 0
     },
     {
       "ownerA": "Grant Earwood",
       "ownerB": "Nick Janusz",
       "aWins": 1,
-      "bWins": 3,
+      "bWins": 5,
       "ties": 0
     },
     {
@@ -2703,8 +3156,8 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Grant Earwood",
       "ownerB": "TJ Clark",
-      "aWins": 2,
-      "bWins": 1,
+      "aWins": 3,
+      "bWins": 2,
       "ties": 0
     },
     {
@@ -2718,13 +3171,13 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Greg MacDonald",
       "ownerB": "Jacob Johnson",
       "aWins": 2,
-      "bWins": 2,
+      "bWins": 3,
       "ties": 0
     },
     {
       "ownerA": "Greg MacDonald",
       "ownerB": "Jay Turnipseed",
-      "aWins": 5,
+      "aWins": 8,
       "bWins": 0,
       "ties": 0
     },
@@ -2732,7 +3185,7 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Greg MacDonald",
       "ownerB": "Jeremy Latronica",
       "aWins": 1,
-      "bWins": 1,
+      "bWins": 2,
       "ties": 0
     },
     {
@@ -2746,13 +3199,13 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Greg MacDonald",
       "ownerB": "Mason Biberstein",
       "aWins": 3,
-      "bWins": 2,
+      "bWins": 3,
       "ties": 0
     },
     {
       "ownerA": "Greg MacDonald",
       "ownerB": "Matt Denning",
-      "aWins": 1,
+      "aWins": 2,
       "bWins": 3,
       "ties": 0
     },
@@ -2773,14 +3226,14 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Greg MacDonald",
       "ownerB": "Michael Coghlin",
-      "aWins": 4,
+      "aWins": 5,
       "bWins": 5,
       "ties": 0
     },
     {
       "ownerA": "Greg MacDonald",
       "ownerB": "Michael Riedl",
-      "aWins": 0,
+      "aWins": 1,
       "bWins": 2,
       "ties": 0
     },
@@ -2788,7 +3241,7 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Greg MacDonald",
       "ownerB": "Mike McGrath",
       "aWins": 1,
-      "bWins": 0,
+      "bWins": 1,
       "ties": 0
     },
     {
@@ -2815,14 +3268,14 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Greg MacDonald",
       "ownerB": "Ross Wicklund",
-      "aWins": 1,
+      "aWins": 2,
       "bWins": 1,
       "ties": 0
     },
     {
       "ownerA": "Greg MacDonald",
       "ownerB": "Ryan Stagg",
-      "aWins": 1,
+      "aWins": 3,
       "bWins": 1,
       "ties": 0
     },
@@ -2913,21 +3366,21 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Jacob Johnson",
       "ownerB": "Jay Turnipseed",
-      "aWins": 3,
+      "aWins": 4,
       "bWins": 2,
       "ties": 0
     },
     {
       "ownerA": "Jacob Johnson",
       "ownerB": "Jeremy Latronica",
-      "aWins": 0,
-      "bWins": 1,
+      "aWins": 1,
+      "bWins": 2,
       "ties": 0
     },
     {
       "ownerA": "Jacob Johnson",
       "ownerB": "Johnny Saliba",
-      "aWins": 1,
+      "aWins": 2,
       "bWins": 1,
       "ties": 0
     },
@@ -2949,7 +3402,7 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Jacob Johnson",
       "ownerB": "Matt Denning",
       "aWins": 1,
-      "bWins": 2,
+      "bWins": 3,
       "ties": 0
     },
     {
@@ -2977,13 +3430,13 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Jacob Johnson",
       "ownerB": "Michael Riedl",
       "aWins": 1,
-      "bWins": 1,
+      "bWins": 2,
       "ties": 0
     },
     {
       "ownerA": "Jacob Johnson",
       "ownerB": "Mike McGrath",
-      "aWins": 3,
+      "aWins": 4,
       "bWins": 2,
       "ties": 0
     },
@@ -3011,7 +3464,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Jacob Johnson",
       "ownerB": "Ross Wicklund",
-      "aWins": 3,
+      "aWins": 4,
       "bWins": 2,
       "ties": 0
     },
@@ -3019,7 +3472,7 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Jacob Johnson",
       "ownerB": "Ryan Stagg",
       "aWins": 2,
-      "bWins": 3,
+      "bWins": 5,
       "ties": 0
     },
     {
@@ -3032,21 +3485,21 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Jacob Johnson",
       "ownerB": "TJ Clark",
-      "aWins": 3,
+      "aWins": 4,
       "bWins": 4,
       "ties": 0
     },
     {
       "ownerA": "Jay Turnipseed",
       "ownerB": "Jeremy Latronica",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 1,
       "ties": 0
     },
     {
       "ownerA": "Jay Turnipseed",
       "ownerB": "Johnny Saliba",
-      "aWins": 0,
+      "aWins": 1,
       "bWins": 1,
       "ties": 0
     },
@@ -3060,7 +3513,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Jay Turnipseed",
       "ownerB": "Matt Denning",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 1,
       "ties": 0
     },
@@ -3088,14 +3541,14 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Jay Turnipseed",
       "ownerB": "Michael Riedl",
-      "aWins": 2,
+      "aWins": 4,
       "bWins": 1,
       "ties": 0
     },
     {
       "ownerA": "Jay Turnipseed",
       "ownerB": "Mike McGrath",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 1,
       "ties": 0
     },
@@ -3103,7 +3556,7 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Jay Turnipseed",
       "ownerB": "Nash O'Fallon",
       "aWins": 3,
-      "bWins": 1,
+      "bWins": 2,
       "ties": 0
     },
     {
@@ -3123,14 +3576,14 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Jay Turnipseed",
       "ownerB": "Ross Wicklund",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 1,
       "ties": 0
     },
     {
       "ownerA": "Jay Turnipseed",
       "ownerB": "Ryan Stagg",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 0,
       "ties": 0
     },
@@ -3152,13 +3605,13 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Jeremy Latronica",
       "ownerB": "Johnny Saliba",
       "aWins": 2,
-      "bWins": 3,
+      "bWins": 4,
       "ties": 0
     },
     {
       "ownerA": "Jeremy Latronica",
       "ownerB": "Jordan Cook",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 4,
       "ties": 0
     },
@@ -3172,7 +3625,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Jeremy Latronica",
       "ownerB": "Matt Denning",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 1,
       "ties": 0
     },
@@ -3193,15 +3646,15 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Jeremy Latronica",
       "ownerB": "Michael Riedl",
-      "aWins": 1,
+      "aWins": 2,
       "bWins": 2,
       "ties": 0
     },
     {
       "ownerA": "Jeremy Latronica",
       "ownerB": "Mike McGrath",
-      "aWins": 1,
-      "bWins": 5,
+      "aWins": 2,
+      "bWins": 6,
       "ties": 0
     },
     {
@@ -3221,7 +3674,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Jeremy Latronica",
       "ownerB": "Ross Wicklund",
-      "aWins": 1,
+      "aWins": 2,
       "bWins": 3,
       "ties": 0
     },
@@ -3229,7 +3682,7 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Jeremy Latronica",
       "ownerB": "Ryan Stagg",
       "aWins": 2,
-      "bWins": 3,
+      "bWins": 4,
       "ties": 0
     },
     {
@@ -3256,7 +3709,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Johnny Saliba",
       "ownerB": "Matt Denning",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 2,
       "ties": 0
     },
@@ -3278,21 +3731,21 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Johnny Saliba",
       "ownerB": "Michael Riedl",
       "aWins": 3,
-      "bWins": 1,
+      "bWins": 2,
       "ties": 0
     },
     {
       "ownerA": "Johnny Saliba",
       "ownerB": "Mike McGrath",
       "aWins": 4,
-      "bWins": 1,
+      "bWins": 4,
       "ties": 0
     },
     {
       "ownerA": "Johnny Saliba",
       "ownerB": "Nash O'Fallon",
       "aWins": 3,
-      "bWins": 7,
+      "bWins": 8,
       "ties": 0
     },
     {
@@ -3305,14 +3758,14 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Johnny Saliba",
       "ownerB": "Ross Wicklund",
-      "aWins": 3,
-      "bWins": 3,
+      "aWins": 4,
+      "bWins": 4,
       "ties": 0
     },
     {
       "ownerA": "Johnny Saliba",
       "ownerB": "Ryan Stagg",
-      "aWins": 3,
+      "aWins": 4,
       "bWins": 2,
       "ties": 0
     },
@@ -3327,7 +3780,7 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Jordan Cook",
       "ownerB": "Mason Biberstein",
       "aWins": 2,
-      "bWins": 0,
+      "bWins": 1,
       "ties": 0
     },
     {
@@ -3340,14 +3793,14 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Jordan Cook",
       "ownerB": "Michael Albright",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 0,
       "ties": 0
     },
     {
       "ownerA": "Jordan Cook",
       "ownerB": "Michael Coghlin",
-      "aWins": 1,
+      "aWins": 3,
       "bWins": 2,
       "ties": 0
     },
@@ -3361,7 +3814,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Jordan Cook",
       "ownerB": "Mike McGrath",
-      "aWins": 4,
+      "aWins": 5,
       "bWins": 4,
       "ties": 0
     },
@@ -3369,14 +3822,14 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Jordan Cook",
       "ownerB": "Nash O'Fallon",
       "aWins": 3,
-      "bWins": 1,
+      "bWins": 2,
       "ties": 0
     },
     {
       "ownerA": "Jordan Cook",
       "ownerB": "Nick Janusz",
       "aWins": 1,
-      "bWins": 2,
+      "bWins": 3,
       "ties": 0
     },
     {
@@ -3397,7 +3850,7 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Jordan Cook",
       "ownerB": "TJ Clark",
       "aWins": 2,
-      "bWins": 1,
+      "bWins": 2,
       "ties": 0
     },
     {
@@ -3417,14 +3870,14 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Mason Biberstein",
       "ownerB": "Michael Albright",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 0,
       "ties": 0
     },
     {
       "ownerA": "Mason Biberstein",
       "ownerB": "Michael Coghlin",
-      "aWins": 3,
+      "aWins": 4,
       "bWins": 2,
       "ties": 0
     },
@@ -3445,14 +3898,14 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Mason Biberstein",
       "ownerB": "Nash O'Fallon",
-      "aWins": 3,
-      "bWins": 1,
+      "aWins": 4,
+      "bWins": 2,
       "ties": 0
     },
     {
       "ownerA": "Mason Biberstein",
       "ownerB": "Nick Janusz",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 2,
       "ties": 0
     },
@@ -3487,7 +3940,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Mason Biberstein",
       "ownerB": "TJ Clark",
-      "aWins": 1,
+      "aWins": 2,
       "bWins": 0,
       "ties": 0
     },
@@ -3516,13 +3969,13 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Matt Denning",
       "ownerB": "Michael Riedl",
       "aWins": 1,
-      "bWins": 2,
+      "bWins": 3,
       "ties": 0
     },
     {
       "ownerA": "Matt Denning",
       "ownerB": "Mike McGrath",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 2,
       "ties": 0
     },
@@ -3550,15 +4003,15 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Matt Denning",
       "ownerB": "Ross Wicklund",
-      "aWins": 0,
-      "bWins": 2,
+      "aWins": 1,
+      "bWins": 4,
       "ties": 0
     },
     {
       "ownerA": "Matt Denning",
       "ownerB": "Ryan Stagg",
       "aWins": 3,
-      "bWins": 1,
+      "bWins": 2,
       "ties": 0
     },
     {
@@ -3606,7 +4059,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Michael Albright",
       "ownerB": "Michael Coghlin",
-      "aWins": 0,
+      "aWins": 1,
       "bWins": 5,
       "ties": 0
     },
@@ -3628,14 +4081,14 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Michael Albright",
       "ownerB": "Nash O'Fallon",
       "aWins": 1,
-      "bWins": 0,
+      "bWins": 3,
       "ties": 0
     },
     {
       "ownerA": "Michael Albright",
       "ownerB": "Nick Janusz",
-      "aWins": 4,
-      "bWins": 2,
+      "aWins": 5,
+      "bWins": 3,
       "ties": 0
     },
     {
@@ -3648,14 +4101,14 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Michael Albright",
       "ownerB": "Ryan Stagg",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 1,
       "ties": 0
     },
     {
       "ownerA": "Michael Albright",
       "ownerB": "TJ Clark",
-      "aWins": 4,
+      "aWins": 5,
       "bWins": 1,
       "ties": 0
     },
@@ -3670,20 +4123,20 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Michael Coghlin",
       "ownerB": "Mike McGrath",
       "aWins": 1,
-      "bWins": 0,
+      "bWins": 1,
       "ties": 0
     },
     {
       "ownerA": "Michael Coghlin",
       "ownerB": "Nash O'Fallon",
-      "aWins": 1,
+      "aWins": 2,
       "bWins": 3,
       "ties": 0
     },
     {
       "ownerA": "Michael Coghlin",
       "ownerB": "Nick Janusz",
-      "aWins": 3,
+      "aWins": 5,
       "bWins": 0,
       "ties": 0
     },
@@ -3711,7 +4164,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Michael Coghlin",
       "ownerB": "TJ Clark",
-      "aWins": 0,
+      "aWins": 1,
       "bWins": 1,
       "ties": 0
     },
@@ -3719,7 +4172,7 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Michael Riedl",
       "ownerB": "Mike McGrath",
       "aWins": 1,
-      "bWins": 4,
+      "bWins": 5,
       "ties": 0
     },
     {
@@ -3739,15 +4192,15 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Michael Riedl",
       "ownerB": "Ross Wicklund",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 2,
       "ties": 0
     },
     {
       "ownerA": "Michael Riedl",
       "ownerB": "Ryan Stagg",
-      "aWins": 2,
-      "bWins": 2,
+      "aWins": 3,
+      "bWins": 3,
       "ties": 0
     },
     {
@@ -3781,7 +4234,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Mike McGrath",
       "ownerB": "Ross Wicklund",
-      "aWins": 3,
+      "aWins": 4,
       "bWins": 2,
       "ties": 0
     },
@@ -3789,7 +4242,7 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Mike McGrath",
       "ownerB": "Ryan Stagg",
       "aWins": 5,
-      "bWins": 0,
+      "bWins": 1,
       "ties": 0
     },
     {
@@ -3802,7 +4255,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Nash O'Fallon",
       "ownerB": "Nick Janusz",
-      "aWins": 1,
+      "aWins": 2,
       "bWins": 1,
       "ties": 0
     },
@@ -3838,7 +4291,7 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Nash O'Fallon",
       "ownerB": "TJ Clark",
       "aWins": 2,
-      "bWins": 2,
+      "bWins": 3,
       "ties": 0
     },
     {
@@ -3851,7 +4304,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Nick Janusz",
       "ownerB": "TJ Clark",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 1,
       "ties": 0
     },
@@ -3865,21 +4318,126 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Ross Wicklund",
       "ownerB": "Ryan Stagg",
-      "aWins": 1,
-      "bWins": 9,
+      "aWins": 2,
+      "bWins": 10,
       "ties": 0
     },
     {
       "ownerA": "Ross Wicklund",
       "ownerB": "TJ Clark",
       "aWins": 5,
-      "bWins": 1,
+      "bWins": 2,
       "ties": 0
     },
     {
       "ownerA": "Ryan Stagg",
       "ownerB": "TJ Clark",
       "aWins": 3,
+      "bWins": 1,
+      "ties": 0
+    },
+    {
+      "ownerA": "Matt Denning",
+      "ownerB": "Zach Shepherd",
+      "aWins": 0,
+      "bWins": 1,
+      "ties": 0
+    },
+    {
+      "ownerA": "TJ Clark",
+      "ownerB": "Zach Shepherd",
+      "aWins": 1,
+      "bWins": 1,
+      "ties": 0
+    },
+    {
+      "ownerA": "Michael Coghlin",
+      "ownerB": "Zach Shepherd",
+      "aWins": 1,
+      "bWins": 1,
+      "ties": 0
+    },
+    {
+      "ownerA": "Jeremy Latronica",
+      "ownerB": "Zach Shepherd",
+      "aWins": 1,
+      "bWins": 0,
+      "ties": 0
+    },
+    {
+      "ownerA": "Nick Janusz",
+      "ownerB": "Zach Shepherd",
+      "aWins": 2,
+      "bWins": 0,
+      "ties": 0
+    },
+    {
+      "ownerA": "Donald Smith",
+      "ownerB": "Zach Shepherd",
+      "aWins": 0,
+      "bWins": 1,
+      "ties": 0
+    },
+    {
+      "ownerA": "Chris Bernosky",
+      "ownerB": "Zach Shepherd",
+      "aWins": 0,
+      "bWins": 1,
+      "ties": 0
+    },
+    {
+      "ownerA": "Michael Albright",
+      "ownerB": "Zach Shepherd",
+      "aWins": 1,
+      "bWins": 0,
+      "ties": 0
+    },
+    {
+      "ownerA": "Jordan Cook",
+      "ownerB": "Zach Shepherd",
+      "aWins": 1,
+      "bWins": 0,
+      "ties": 0
+    },
+    {
+      "ownerA": "Gavin Rudoll",
+      "ownerB": "Zach Shepherd",
+      "aWins": 1,
+      "bWins": 0,
+      "ties": 0
+    },
+    {
+      "ownerA": "Grant Earwood",
+      "ownerB": "Zach Shepherd",
+      "aWins": 0,
+      "bWins": 1,
+      "ties": 0
+    },
+    {
+      "ownerA": "Nash O'Fallon",
+      "ownerB": "Zach Shepherd",
+      "aWins": 0,
+      "bWins": 1,
+      "ties": 0
+    },
+    {
+      "ownerA": "Mason Biberstein",
+      "ownerB": "Zach Shepherd",
+      "aWins": 1,
+      "bWins": 0,
+      "ties": 0
+    },
+    {
+      "ownerA": "Greg MacDonald",
+      "ownerB": "Johnny Saliba",
+      "aWins": 1,
+      "bWins": 0,
+      "ties": 0
+    },
+    {
+      "ownerA": "Chris Bernosky",
+      "ownerB": "Michael Albright",
+      "aWins": 0,
       "bWins": 1,
       "ties": 0
     }
@@ -3968,14 +4526,14 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "holder": "Jay Turnipseed",
         "opponent": "Michael Riedl",
-        "value": 48.0,
+        "value": 48,
         "year": 2023,
         "week": 10
       },
       {
         "holder": "Jeremy Latronica",
         "opponent": "Johnny Saliba",
-        "value": 50.0,
+        "value": 50,
         "year": 2019,
         "week": 9
       },
@@ -4003,7 +4561,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "holder": "Nick Janusz",
         "opponent": "Michael Coghlin",
-        "value": 55.0,
+        "value": 55,
         "year": 2021,
         "week": 9
       },
@@ -4249,7 +4807,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "holder": "Matt Denning vs Greg MacDonald",
         "opponent": "",
-        "value": 130.0,
+        "value": 130,
         "year": 2023,
         "week": 1
       },
@@ -4305,7 +4863,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "holder": "Jacob Johnson vs Grant Earwood",
         "opponent": "",
-        "value": 154.0,
+        "value": 154,
         "year": 2021,
         "week": 11
       },
@@ -4356,7 +4914,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "holder": "Nash O'Fallon",
         "opponent": "Johnny Saliba",
-        "value": 82.0,
+        "value": 82,
         "year": 2023,
         "week": 4
       },
@@ -4384,7 +4942,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "holder": "TJ Clark",
         "opponent": "Jacob Johnson",
-        "value": 87.0,
+        "value": 87,
         "year": 2021,
         "week": 13
       }
@@ -4481,7 +5039,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "holder": "Donald Smith",
         "opponent": "Michael Coghlin",
-        "value": 185.0,
+        "value": 185,
         "year": 2021,
         "week": 16
       },
@@ -4530,7 +5088,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "holder": "Mike McGrath",
         "opponent": "Ryan Stagg",
-        "value": 170.0,
+        "value": 170,
         "year": 2019,
         "week": 15
       }
@@ -4625,7 +5183,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "holder": "Greg MacDonald",
         "opponent": "Ryan Stagg",
-        "value": 87.0,
+        "value": 87,
         "year": 2022,
         "week": 17
       },
@@ -4660,21 +5218,21 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "holder": "Donald Smith",
         "opponent": "Jordan Cook",
-        "value": 73.0,
+        "value": 73,
         "year": 2020,
         "week": 16
       },
       {
         "holder": "Ross Netzel",
         "opponent": "Shayne Turner",
-        "value": 72.0,
+        "value": 72,
         "year": 2019,
         "week": 14
       },
       {
         "holder": "Michael Riedl",
         "opponent": "Jordan Cook",
-        "value": 69.0,
+        "value": 69,
         "year": 2022,
         "week": 17
       }
@@ -4797,7 +5355,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "holder": "Jacob Johnson vs Ryan Stagg",
         "opponent": "",
-        "value": 305.0,
+        "value": 305,
         "year": 2020,
         "week": 16
       },
@@ -4855,7 +5413,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "holder": "Michael Coghlin vs Michael Albright",
         "opponent": "",
-        "value": 164.0,
+        "value": 164,
         "year": 2021,
         "week": 17
       },
@@ -4962,7 +5520,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "holder": "Jackson Kurtz",
         "opponent": "Michael Riedl",
-        "value": 100.0,
+        "value": 100,
         "year": 2020,
         "week": 13
       }
@@ -5027,7 +5585,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "holder": "Johnny Saliba",
         "opponent": "Gavin Rudoll",
-        "value": 138.0,
+        "value": 138,
         "year": 2020,
         "week": 14
       },
@@ -5044,7 +5602,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Alex Burtin",
       "ownerB": "Alex Hines",
-      "aWins": 1,
+      "aWins": 2,
       "bWins": 2,
       "ties": 0
     },
@@ -5058,7 +5616,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Alex Burtin",
       "ownerB": "Chris Bernosky",
-      "aWins": 5,
+      "aWins": 6,
       "bWins": 1,
       "ties": 0
     },
@@ -5087,20 +5645,20 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Alex Burtin",
       "ownerB": "Grant Earwood",
       "aWins": 7,
-      "bWins": 2,
+      "bWins": 3,
       "ties": 0
     },
     {
       "ownerA": "Alex Burtin",
       "ownerB": "Greg MacDonald",
       "aWins": 2,
-      "bWins": 0,
+      "bWins": 1,
       "ties": 0
     },
     {
       "ownerA": "Alex Burtin",
       "ownerB": "Jacob Johnson",
-      "aWins": 0,
+      "aWins": 2,
       "bWins": 2,
       "ties": 0
     },
@@ -5108,20 +5666,20 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Alex Burtin",
       "ownerB": "Jay Turnipseed",
       "aWins": 1,
-      "bWins": 2,
+      "bWins": 3,
       "ties": 0
     },
     {
       "ownerA": "Alex Burtin",
       "ownerB": "Jeremy Latronica",
-      "aWins": 3,
+      "aWins": 4,
       "bWins": 1,
       "ties": 0
     },
     {
       "ownerA": "Alex Burtin",
       "ownerB": "Johnny Saliba",
-      "aWins": 1,
+      "aWins": 2,
       "bWins": 3,
       "ties": 0
     },
@@ -5142,7 +5700,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Alex Burtin",
       "ownerB": "Matt Denning",
-      "aWins": 0,
+      "aWins": 1,
       "bWins": 1,
       "ties": 0
     },
@@ -5164,13 +5722,13 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Alex Burtin",
       "ownerB": "Michael Riedl",
       "aWins": 1,
-      "bWins": 0,
+      "bWins": 3,
       "ties": 0
     },
     {
       "ownerA": "Alex Burtin",
       "ownerB": "Mike McGrath",
-      "aWins": 1,
+      "aWins": 2,
       "bWins": 1,
       "ties": 0
     },
@@ -5192,14 +5750,14 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Alex Burtin",
       "ownerB": "Ross Wicklund",
       "aWins": 2,
-      "bWins": 2,
+      "bWins": 3,
       "ties": 0
     },
     {
       "ownerA": "Alex Burtin",
       "ownerB": "Ryan Stagg",
       "aWins": 1,
-      "bWins": 3,
+      "bWins": 4,
       "ties": 0
     },
     {
@@ -5255,13 +5813,13 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Alex Hines",
       "ownerB": "Greg MacDonald",
       "aWins": 2,
-      "bWins": 1,
+      "bWins": 2,
       "ties": 0
     },
     {
       "ownerA": "Alex Hines",
       "ownerB": "Jacob Johnson",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 0,
       "ties": 0
     },
@@ -5269,21 +5827,21 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Alex Hines",
       "ownerB": "Jay Turnipseed",
       "aWins": 1,
-      "bWins": 1,
-      "ties": 0
-    },
-    {
-      "ownerA": "Alex Hines",
-      "ownerB": "Jeremy Latronica",
-      "aWins": 1,
       "bWins": 2,
       "ties": 0
     },
     {
       "ownerA": "Alex Hines",
+      "ownerB": "Jeremy Latronica",
+      "aWins": 2,
+      "bWins": 3,
+      "ties": 0
+    },
+    {
+      "ownerA": "Alex Hines",
       "ownerB": "Johnny Saliba",
-      "aWins": 0,
-      "bWins": 1,
+      "aWins": 1,
+      "bWins": 2,
       "ties": 0
     },
     {
@@ -5303,8 +5861,8 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Alex Hines",
       "ownerB": "Matt Denning",
-      "aWins": 2,
-      "bWins": 4,
+      "aWins": 4,
+      "bWins": 5,
       "ties": 0
     },
     {
@@ -5325,13 +5883,13 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Alex Hines",
       "ownerB": "Michael Riedl",
       "aWins": 1,
-      "bWins": 1,
+      "bWins": 2,
       "ties": 0
     },
     {
       "ownerA": "Alex Hines",
       "ownerB": "Mike McGrath",
-      "aWins": 0,
+      "aWins": 1,
       "bWins": 1,
       "ties": 0
     },
@@ -5339,13 +5897,13 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Alex Hines",
       "ownerB": "Nick Janusz",
       "aWins": 1,
-      "bWins": 2,
+      "bWins": 3,
       "ties": 0
     },
     {
       "ownerA": "Alex Hines",
       "ownerB": "Ross Wicklund",
-      "aWins": 0,
+      "aWins": 1,
       "bWins": 1,
       "ties": 0
     },
@@ -5353,7 +5911,7 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Alex Hines",
       "ownerB": "Ryan Stagg",
       "aWins": 1,
-      "bWins": 0,
+      "bWins": 2,
       "ties": 0
     },
     {
@@ -5486,7 +6044,7 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Chris Bernosky",
       "ownerB": "Donald Smith",
       "aWins": 4,
-      "bWins": 1,
+      "bWins": 3,
       "ties": 0
     },
     {
@@ -5499,14 +6057,14 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Chris Bernosky",
       "ownerB": "Gavin Rudoll",
-      "aWins": 2,
+      "aWins": 4,
       "bWins": 1,
       "ties": 0
     },
     {
       "ownerA": "Chris Bernosky",
       "ownerB": "Grant Earwood",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 4,
       "ties": 0
     },
@@ -5548,15 +6106,15 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Chris Bernosky",
       "ownerB": "Jordan Cook",
-      "aWins": 3,
+      "aWins": 4,
       "bWins": 2,
       "ties": 0
     },
     {
       "ownerA": "Chris Bernosky",
       "ownerB": "Mason Biberstein",
-      "aWins": 5,
-      "bWins": 4,
+      "aWins": 6,
+      "bWins": 5,
       "ties": 0
     },
     {
@@ -5576,8 +6134,8 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Chris Bernosky",
       "ownerB": "Michael Coghlin",
-      "aWins": 2,
-      "bWins": 3,
+      "aWins": 3,
+      "bWins": 4,
       "ties": 0
     },
     {
@@ -5590,14 +6148,14 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Chris Bernosky",
       "ownerB": "Nash O'Fallon",
-      "aWins": 4,
+      "aWins": 5,
       "bWins": 1,
       "ties": 0
     },
     {
       "ownerA": "Chris Bernosky",
       "ownerB": "Nick Janusz",
-      "aWins": 1,
+      "aWins": 2,
       "bWins": 1,
       "ties": 0
     },
@@ -5633,7 +6191,7 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Chris Bernosky",
       "ownerB": "TJ Clark",
       "aWins": 0,
-      "bWins": 1,
+      "bWins": 2,
       "ties": 0
     },
     {
@@ -5646,14 +6204,14 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Donald Smith",
       "ownerB": "Gavin Rudoll",
-      "aWins": 1,
+      "aWins": 2,
       "bWins": 1,
       "ties": 0
     },
     {
       "ownerA": "Donald Smith",
       "ownerB": "Grant Earwood",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 2,
       "ties": 0
     },
@@ -5681,7 +6239,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Donald Smith",
       "ownerB": "Jay Turnipseed",
-      "aWins": 4,
+      "aWins": 5,
       "bWins": 3,
       "ties": 0
     },
@@ -5702,7 +6260,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Donald Smith",
       "ownerB": "Jordan Cook",
-      "aWins": 3,
+      "aWins": 4,
       "bWins": 3,
       "ties": 0
     },
@@ -5710,20 +6268,20 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Donald Smith",
       "ownerB": "Mason Biberstein",
       "aWins": 1,
-      "bWins": 1,
+      "bWins": 4,
       "ties": 0
     },
     {
       "ownerA": "Donald Smith",
       "ownerB": "Michael Albright",
       "aWins": 0,
-      "bWins": 1,
+      "bWins": 3,
       "ties": 0
     },
     {
       "ownerA": "Donald Smith",
       "ownerB": "Michael Coghlin",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 3,
       "ties": 0
     },
@@ -5731,7 +6289,7 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Donald Smith",
       "ownerB": "Michael Riedl",
       "aWins": 3,
-      "bWins": 0,
+      "bWins": 1,
       "ties": 0
     },
     {
@@ -5745,13 +6303,13 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Donald Smith",
       "ownerB": "Nash O'Fallon",
       "aWins": 0,
-      "bWins": 3,
+      "bWins": 4,
       "ties": 0
     },
     {
       "ownerA": "Donald Smith",
       "ownerB": "Nick Janusz",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 1,
       "ties": 0
     },
@@ -5772,7 +6330,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Donald Smith",
       "ownerB": "TJ Clark",
-      "aWins": 1,
+      "aWins": 2,
       "bWins": 2,
       "ties": 0
     },
@@ -5906,7 +6464,7 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Gavin Rudoll",
       "ownerB": "Grant Earwood",
       "aWins": 2,
-      "bWins": 1,
+      "bWins": 2,
       "ties": 0
     },
     {
@@ -5920,7 +6478,7 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Gavin Rudoll",
       "ownerB": "Jacob Johnson",
       "aWins": 3,
-      "bWins": 1,
+      "bWins": 2,
       "ties": 0
     },
     {
@@ -5947,7 +6505,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Gavin Rudoll",
       "ownerB": "Jordan Cook",
-      "aWins": 0,
+      "aWins": 1,
       "bWins": 1,
       "ties": 0
     },
@@ -5955,7 +6513,7 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Gavin Rudoll",
       "ownerB": "Mason Biberstein",
       "aWins": 4,
-      "bWins": 2,
+      "bWins": 3,
       "ties": 0
     },
     {
@@ -5976,21 +6534,21 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Gavin Rudoll",
       "ownerB": "Michael Albright",
       "aWins": 0,
-      "bWins": 2,
+      "bWins": 4,
       "ties": 0
     },
     {
       "ownerA": "Gavin Rudoll",
       "ownerB": "Michael Coghlin",
       "aWins": 2,
-      "bWins": 2,
+      "bWins": 3,
       "ties": 0
     },
     {
       "ownerA": "Gavin Rudoll",
       "ownerB": "Michael Riedl",
       "aWins": 5,
-      "bWins": 2,
+      "bWins": 3,
       "ties": 0
     },
     {
@@ -6003,14 +6561,14 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Gavin Rudoll",
       "ownerB": "Nash O'Fallon",
-      "aWins": 3,
+      "aWins": 4,
       "bWins": 1,
       "ties": 0
     },
     {
       "ownerA": "Gavin Rudoll",
       "ownerB": "Nick Janusz",
-      "aWins": 1,
+      "aWins": 2,
       "bWins": 1,
       "ties": 0
     },
@@ -6045,7 +6603,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Gavin Rudoll",
       "ownerB": "TJ Clark",
-      "aWins": 2,
+      "aWins": 4,
       "bWins": 3,
       "ties": 0
     },
@@ -6081,20 +6639,20 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Grant Earwood",
       "ownerB": "Johnny Saliba",
       "aWins": 1,
-      "bWins": 1,
-      "ties": 0
-    },
-    {
-      "ownerA": "Grant Earwood",
-      "ownerB": "Jordan Cook",
-      "aWins": 1,
       "bWins": 2,
       "ties": 0
     },
     {
       "ownerA": "Grant Earwood",
+      "ownerB": "Jordan Cook",
+      "aWins": 2,
+      "bWins": 4,
+      "ties": 0
+    },
+    {
+      "ownerA": "Grant Earwood",
       "ownerB": "Mason Biberstein",
-      "aWins": 1,
+      "aWins": 2,
       "bWins": 4,
       "ties": 0
     },
@@ -6109,13 +6667,13 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Grant Earwood",
       "ownerB": "Michael Albright",
       "aWins": 1,
-      "bWins": 0,
+      "bWins": 1,
       "ties": 0
     },
     {
       "ownerA": "Grant Earwood",
       "ownerB": "Michael Coghlin",
-      "aWins": 1,
+      "aWins": 2,
       "bWins": 4,
       "ties": 0
     },
@@ -6137,14 +6695,14 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Grant Earwood",
       "ownerB": "Nash O'Fallon",
       "aWins": 0,
-      "bWins": 2,
+      "bWins": 3,
       "ties": 0
     },
     {
       "ownerA": "Grant Earwood",
       "ownerB": "Nick Janusz",
       "aWins": 1,
-      "bWins": 3,
+      "bWins": 5,
       "ties": 0
     },
     {
@@ -6171,8 +6729,8 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Grant Earwood",
       "ownerB": "TJ Clark",
-      "aWins": 2,
-      "bWins": 1,
+      "aWins": 3,
+      "bWins": 2,
       "ties": 0
     },
     {
@@ -6186,13 +6744,13 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Greg MacDonald",
       "ownerB": "Jacob Johnson",
       "aWins": 2,
-      "bWins": 2,
+      "bWins": 3,
       "ties": 0
     },
     {
       "ownerA": "Greg MacDonald",
       "ownerB": "Jay Turnipseed",
-      "aWins": 5,
+      "aWins": 8,
       "bWins": 0,
       "ties": 0
     },
@@ -6200,7 +6758,7 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Greg MacDonald",
       "ownerB": "Jeremy Latronica",
       "aWins": 1,
-      "bWins": 1,
+      "bWins": 2,
       "ties": 0
     },
     {
@@ -6214,13 +6772,13 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Greg MacDonald",
       "ownerB": "Mason Biberstein",
       "aWins": 3,
-      "bWins": 2,
+      "bWins": 3,
       "ties": 0
     },
     {
       "ownerA": "Greg MacDonald",
       "ownerB": "Matt Denning",
-      "aWins": 1,
+      "aWins": 2,
       "bWins": 3,
       "ties": 0
     },
@@ -6241,14 +6799,14 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Greg MacDonald",
       "ownerB": "Michael Coghlin",
-      "aWins": 4,
+      "aWins": 5,
       "bWins": 5,
       "ties": 0
     },
     {
       "ownerA": "Greg MacDonald",
       "ownerB": "Michael Riedl",
-      "aWins": 0,
+      "aWins": 1,
       "bWins": 2,
       "ties": 0
     },
@@ -6256,7 +6814,7 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Greg MacDonald",
       "ownerB": "Mike McGrath",
       "aWins": 1,
-      "bWins": 0,
+      "bWins": 1,
       "ties": 0
     },
     {
@@ -6283,14 +6841,14 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Greg MacDonald",
       "ownerB": "Ross Wicklund",
-      "aWins": 1,
+      "aWins": 2,
       "bWins": 1,
       "ties": 0
     },
     {
       "ownerA": "Greg MacDonald",
       "ownerB": "Ryan Stagg",
-      "aWins": 1,
+      "aWins": 3,
       "bWins": 1,
       "ties": 0
     },
@@ -6381,21 +6939,21 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Jacob Johnson",
       "ownerB": "Jay Turnipseed",
-      "aWins": 3,
+      "aWins": 4,
       "bWins": 2,
       "ties": 0
     },
     {
       "ownerA": "Jacob Johnson",
       "ownerB": "Jeremy Latronica",
-      "aWins": 0,
-      "bWins": 1,
+      "aWins": 1,
+      "bWins": 2,
       "ties": 0
     },
     {
       "ownerA": "Jacob Johnson",
       "ownerB": "Johnny Saliba",
-      "aWins": 1,
+      "aWins": 2,
       "bWins": 1,
       "ties": 0
     },
@@ -6417,7 +6975,7 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Jacob Johnson",
       "ownerB": "Matt Denning",
       "aWins": 1,
-      "bWins": 2,
+      "bWins": 3,
       "ties": 0
     },
     {
@@ -6445,13 +7003,13 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Jacob Johnson",
       "ownerB": "Michael Riedl",
       "aWins": 1,
-      "bWins": 1,
+      "bWins": 2,
       "ties": 0
     },
     {
       "ownerA": "Jacob Johnson",
       "ownerB": "Mike McGrath",
-      "aWins": 3,
+      "aWins": 4,
       "bWins": 2,
       "ties": 0
     },
@@ -6479,7 +7037,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Jacob Johnson",
       "ownerB": "Ross Wicklund",
-      "aWins": 3,
+      "aWins": 4,
       "bWins": 2,
       "ties": 0
     },
@@ -6487,7 +7045,7 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Jacob Johnson",
       "ownerB": "Ryan Stagg",
       "aWins": 2,
-      "bWins": 3,
+      "bWins": 5,
       "ties": 0
     },
     {
@@ -6500,21 +7058,21 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Jacob Johnson",
       "ownerB": "TJ Clark",
-      "aWins": 3,
+      "aWins": 4,
       "bWins": 4,
       "ties": 0
     },
     {
       "ownerA": "Jay Turnipseed",
       "ownerB": "Jeremy Latronica",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 1,
       "ties": 0
     },
     {
       "ownerA": "Jay Turnipseed",
       "ownerB": "Johnny Saliba",
-      "aWins": 0,
+      "aWins": 1,
       "bWins": 1,
       "ties": 0
     },
@@ -6528,7 +7086,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Jay Turnipseed",
       "ownerB": "Matt Denning",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 1,
       "ties": 0
     },
@@ -6556,14 +7114,14 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Jay Turnipseed",
       "ownerB": "Michael Riedl",
-      "aWins": 2,
+      "aWins": 4,
       "bWins": 1,
       "ties": 0
     },
     {
       "ownerA": "Jay Turnipseed",
       "ownerB": "Mike McGrath",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 1,
       "ties": 0
     },
@@ -6571,7 +7129,7 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Jay Turnipseed",
       "ownerB": "Nash O'Fallon",
       "aWins": 3,
-      "bWins": 1,
+      "bWins": 2,
       "ties": 0
     },
     {
@@ -6591,14 +7149,14 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Jay Turnipseed",
       "ownerB": "Ross Wicklund",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 1,
       "ties": 0
     },
     {
       "ownerA": "Jay Turnipseed",
       "ownerB": "Ryan Stagg",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 0,
       "ties": 0
     },
@@ -6620,13 +7178,13 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Jeremy Latronica",
       "ownerB": "Johnny Saliba",
       "aWins": 2,
-      "bWins": 3,
+      "bWins": 4,
       "ties": 0
     },
     {
       "ownerA": "Jeremy Latronica",
       "ownerB": "Jordan Cook",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 4,
       "ties": 0
     },
@@ -6640,7 +7198,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Jeremy Latronica",
       "ownerB": "Matt Denning",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 1,
       "ties": 0
     },
@@ -6661,15 +7219,15 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Jeremy Latronica",
       "ownerB": "Michael Riedl",
-      "aWins": 1,
+      "aWins": 2,
       "bWins": 2,
       "ties": 0
     },
     {
       "ownerA": "Jeremy Latronica",
       "ownerB": "Mike McGrath",
-      "aWins": 1,
-      "bWins": 5,
+      "aWins": 2,
+      "bWins": 6,
       "ties": 0
     },
     {
@@ -6689,7 +7247,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Jeremy Latronica",
       "ownerB": "Ross Wicklund",
-      "aWins": 1,
+      "aWins": 2,
       "bWins": 3,
       "ties": 0
     },
@@ -6697,7 +7255,7 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Jeremy Latronica",
       "ownerB": "Ryan Stagg",
       "aWins": 2,
-      "bWins": 3,
+      "bWins": 4,
       "ties": 0
     },
     {
@@ -6724,7 +7282,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Johnny Saliba",
       "ownerB": "Matt Denning",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 2,
       "ties": 0
     },
@@ -6746,21 +7304,21 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Johnny Saliba",
       "ownerB": "Michael Riedl",
       "aWins": 3,
-      "bWins": 1,
+      "bWins": 2,
       "ties": 0
     },
     {
       "ownerA": "Johnny Saliba",
       "ownerB": "Mike McGrath",
       "aWins": 4,
-      "bWins": 1,
+      "bWins": 4,
       "ties": 0
     },
     {
       "ownerA": "Johnny Saliba",
       "ownerB": "Nash O'Fallon",
       "aWins": 3,
-      "bWins": 7,
+      "bWins": 8,
       "ties": 0
     },
     {
@@ -6773,14 +7331,14 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Johnny Saliba",
       "ownerB": "Ross Wicklund",
-      "aWins": 3,
-      "bWins": 3,
+      "aWins": 4,
+      "bWins": 4,
       "ties": 0
     },
     {
       "ownerA": "Johnny Saliba",
       "ownerB": "Ryan Stagg",
-      "aWins": 3,
+      "aWins": 4,
       "bWins": 2,
       "ties": 0
     },
@@ -6795,7 +7353,7 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Jordan Cook",
       "ownerB": "Mason Biberstein",
       "aWins": 2,
-      "bWins": 0,
+      "bWins": 1,
       "ties": 0
     },
     {
@@ -6808,14 +7366,14 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Jordan Cook",
       "ownerB": "Michael Albright",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 0,
       "ties": 0
     },
     {
       "ownerA": "Jordan Cook",
       "ownerB": "Michael Coghlin",
-      "aWins": 1,
+      "aWins": 3,
       "bWins": 2,
       "ties": 0
     },
@@ -6829,7 +7387,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Jordan Cook",
       "ownerB": "Mike McGrath",
-      "aWins": 4,
+      "aWins": 5,
       "bWins": 4,
       "ties": 0
     },
@@ -6837,14 +7395,14 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Jordan Cook",
       "ownerB": "Nash O'Fallon",
       "aWins": 3,
-      "bWins": 1,
+      "bWins": 2,
       "ties": 0
     },
     {
       "ownerA": "Jordan Cook",
       "ownerB": "Nick Janusz",
       "aWins": 1,
-      "bWins": 2,
+      "bWins": 3,
       "ties": 0
     },
     {
@@ -6865,7 +7423,7 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Jordan Cook",
       "ownerB": "TJ Clark",
       "aWins": 2,
-      "bWins": 1,
+      "bWins": 2,
       "ties": 0
     },
     {
@@ -6885,14 +7443,14 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Mason Biberstein",
       "ownerB": "Michael Albright",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 0,
       "ties": 0
     },
     {
       "ownerA": "Mason Biberstein",
       "ownerB": "Michael Coghlin",
-      "aWins": 3,
+      "aWins": 4,
       "bWins": 2,
       "ties": 0
     },
@@ -6913,14 +7471,14 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Mason Biberstein",
       "ownerB": "Nash O'Fallon",
-      "aWins": 3,
-      "bWins": 1,
+      "aWins": 4,
+      "bWins": 2,
       "ties": 0
     },
     {
       "ownerA": "Mason Biberstein",
       "ownerB": "Nick Janusz",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 2,
       "ties": 0
     },
@@ -6955,7 +7513,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Mason Biberstein",
       "ownerB": "TJ Clark",
-      "aWins": 1,
+      "aWins": 2,
       "bWins": 0,
       "ties": 0
     },
@@ -6984,13 +7542,13 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Matt Denning",
       "ownerB": "Michael Riedl",
       "aWins": 1,
-      "bWins": 2,
+      "bWins": 3,
       "ties": 0
     },
     {
       "ownerA": "Matt Denning",
       "ownerB": "Mike McGrath",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 2,
       "ties": 0
     },
@@ -7018,15 +7576,15 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Matt Denning",
       "ownerB": "Ross Wicklund",
-      "aWins": 0,
-      "bWins": 2,
+      "aWins": 1,
+      "bWins": 4,
       "ties": 0
     },
     {
       "ownerA": "Matt Denning",
       "ownerB": "Ryan Stagg",
       "aWins": 3,
-      "bWins": 1,
+      "bWins": 2,
       "ties": 0
     },
     {
@@ -7074,7 +7632,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Michael Albright",
       "ownerB": "Michael Coghlin",
-      "aWins": 0,
+      "aWins": 1,
       "bWins": 5,
       "ties": 0
     },
@@ -7096,14 +7654,14 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Michael Albright",
       "ownerB": "Nash O'Fallon",
       "aWins": 1,
-      "bWins": 0,
+      "bWins": 3,
       "ties": 0
     },
     {
       "ownerA": "Michael Albright",
       "ownerB": "Nick Janusz",
-      "aWins": 4,
-      "bWins": 2,
+      "aWins": 5,
+      "bWins": 3,
       "ties": 0
     },
     {
@@ -7116,14 +7674,14 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Michael Albright",
       "ownerB": "Ryan Stagg",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 1,
       "ties": 0
     },
     {
       "ownerA": "Michael Albright",
       "ownerB": "TJ Clark",
-      "aWins": 4,
+      "aWins": 5,
       "bWins": 1,
       "ties": 0
     },
@@ -7138,20 +7696,20 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Michael Coghlin",
       "ownerB": "Mike McGrath",
       "aWins": 1,
-      "bWins": 0,
+      "bWins": 1,
       "ties": 0
     },
     {
       "ownerA": "Michael Coghlin",
       "ownerB": "Nash O'Fallon",
-      "aWins": 1,
+      "aWins": 2,
       "bWins": 3,
       "ties": 0
     },
     {
       "ownerA": "Michael Coghlin",
       "ownerB": "Nick Janusz",
-      "aWins": 3,
+      "aWins": 5,
       "bWins": 0,
       "ties": 0
     },
@@ -7179,7 +7737,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Michael Coghlin",
       "ownerB": "TJ Clark",
-      "aWins": 0,
+      "aWins": 1,
       "bWins": 1,
       "ties": 0
     },
@@ -7187,7 +7745,7 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Michael Riedl",
       "ownerB": "Mike McGrath",
       "aWins": 1,
-      "bWins": 4,
+      "bWins": 5,
       "ties": 0
     },
     {
@@ -7207,15 +7765,15 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Michael Riedl",
       "ownerB": "Ross Wicklund",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 2,
       "ties": 0
     },
     {
       "ownerA": "Michael Riedl",
       "ownerB": "Ryan Stagg",
-      "aWins": 2,
-      "bWins": 2,
+      "aWins": 3,
+      "bWins": 3,
       "ties": 0
     },
     {
@@ -7249,7 +7807,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Mike McGrath",
       "ownerB": "Ross Wicklund",
-      "aWins": 3,
+      "aWins": 4,
       "bWins": 2,
       "ties": 0
     },
@@ -7257,7 +7815,7 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Mike McGrath",
       "ownerB": "Ryan Stagg",
       "aWins": 5,
-      "bWins": 0,
+      "bWins": 1,
       "ties": 0
     },
     {
@@ -7270,7 +7828,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Nash O'Fallon",
       "ownerB": "Nick Janusz",
-      "aWins": 1,
+      "aWins": 2,
       "bWins": 1,
       "ties": 0
     },
@@ -7306,7 +7864,7 @@ export const DEFAULT_RECORD_BOOK = {
       "ownerA": "Nash O'Fallon",
       "ownerB": "TJ Clark",
       "aWins": 2,
-      "bWins": 2,
+      "bWins": 3,
       "ties": 0
     },
     {
@@ -7319,7 +7877,7 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Nick Janusz",
       "ownerB": "TJ Clark",
-      "aWins": 2,
+      "aWins": 3,
       "bWins": 1,
       "ties": 0
     },
@@ -7333,21 +7891,126 @@ export const DEFAULT_RECORD_BOOK = {
     {
       "ownerA": "Ross Wicklund",
       "ownerB": "Ryan Stagg",
-      "aWins": 1,
-      "bWins": 9,
+      "aWins": 2,
+      "bWins": 10,
       "ties": 0
     },
     {
       "ownerA": "Ross Wicklund",
       "ownerB": "TJ Clark",
       "aWins": 5,
-      "bWins": 1,
+      "bWins": 2,
       "ties": 0
     },
     {
       "ownerA": "Ryan Stagg",
       "ownerB": "TJ Clark",
       "aWins": 3,
+      "bWins": 1,
+      "ties": 0
+    },
+    {
+      "ownerA": "Matt Denning",
+      "ownerB": "Zach Shepherd",
+      "aWins": 0,
+      "bWins": 1,
+      "ties": 0
+    },
+    {
+      "ownerA": "TJ Clark",
+      "ownerB": "Zach Shepherd",
+      "aWins": 1,
+      "bWins": 1,
+      "ties": 0
+    },
+    {
+      "ownerA": "Michael Coghlin",
+      "ownerB": "Zach Shepherd",
+      "aWins": 1,
+      "bWins": 1,
+      "ties": 0
+    },
+    {
+      "ownerA": "Jeremy Latronica",
+      "ownerB": "Zach Shepherd",
+      "aWins": 1,
+      "bWins": 0,
+      "ties": 0
+    },
+    {
+      "ownerA": "Nick Janusz",
+      "ownerB": "Zach Shepherd",
+      "aWins": 2,
+      "bWins": 0,
+      "ties": 0
+    },
+    {
+      "ownerA": "Donald Smith",
+      "ownerB": "Zach Shepherd",
+      "aWins": 0,
+      "bWins": 1,
+      "ties": 0
+    },
+    {
+      "ownerA": "Chris Bernosky",
+      "ownerB": "Zach Shepherd",
+      "aWins": 0,
+      "bWins": 1,
+      "ties": 0
+    },
+    {
+      "ownerA": "Michael Albright",
+      "ownerB": "Zach Shepherd",
+      "aWins": 1,
+      "bWins": 0,
+      "ties": 0
+    },
+    {
+      "ownerA": "Jordan Cook",
+      "ownerB": "Zach Shepherd",
+      "aWins": 1,
+      "bWins": 0,
+      "ties": 0
+    },
+    {
+      "ownerA": "Gavin Rudoll",
+      "ownerB": "Zach Shepherd",
+      "aWins": 1,
+      "bWins": 0,
+      "ties": 0
+    },
+    {
+      "ownerA": "Grant Earwood",
+      "ownerB": "Zach Shepherd",
+      "aWins": 0,
+      "bWins": 1,
+      "ties": 0
+    },
+    {
+      "ownerA": "Nash O'Fallon",
+      "ownerB": "Zach Shepherd",
+      "aWins": 0,
+      "bWins": 1,
+      "ties": 0
+    },
+    {
+      "ownerA": "Mason Biberstein",
+      "ownerB": "Zach Shepherd",
+      "aWins": 1,
+      "bWins": 0,
+      "ties": 0
+    },
+    {
+      "ownerA": "Greg MacDonald",
+      "ownerB": "Johnny Saliba",
+      "aWins": 1,
+      "bWins": 0,
+      "ties": 0
+    },
+    {
+      "ownerA": "Chris Bernosky",
+      "ownerB": "Michael Albright",
+      "aWins": 0,
       "bWins": 1,
       "ties": 0
     }
@@ -7374,6 +8037,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 101.4,
         "scoreB": 108.4,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 8,
+        "scoreA": 140.6,
+        "scoreB": 109,
+        "type": "Regular Season"
       }
     ],
     "Alex Burtin|Chance Lucas": [
@@ -7434,13 +8104,20 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 114.5,
         "scoreB": 96.8,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 17,
+        "scoreA": 143.5,
+        "scoreB": 142.3,
+        "type": "Playoffs"
       }
     ],
     "Alex Burtin|Donald Smith": [
       {
         "year": 2019,
         "week": 3,
-        "scoreA": 118.0,
+        "scoreA": 118,
         "scoreB": 169.5,
         "type": "Regular Season"
       },
@@ -7482,7 +8159,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2023,
         "week": 2,
-        "scoreA": 105.0,
+        "scoreA": 105,
         "scoreB": 104.6,
         "type": "Regular Season"
       },
@@ -7530,7 +8207,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2019,
         "week": 5,
-        "scoreA": 146.0,
+        "scoreA": 146,
         "scoreB": 105.4,
         "type": "Regular Season"
       },
@@ -7589,6 +8266,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 99.7,
         "scoreB": 106.1,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 13,
+        "scoreA": 110,
+        "scoreB": 112.5,
+        "type": "Regular Season"
       }
     ],
     "Alex Burtin|Greg MacDonald": [
@@ -7596,7 +8280,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2021,
         "week": 11,
         "scoreA": 157.3,
-        "scoreB": 106.0,
+        "scoreB": 106,
         "type": "Regular Season"
       },
       {
@@ -7605,13 +8289,20 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 134.9,
         "scoreB": 120.9,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 10,
+        "scoreA": 55.9,
+        "scoreB": 115.7,
+        "type": "Regular Season"
       }
     ],
     "Alex Burtin|Jacob Johnson": [
       {
         "year": 2021,
         "week": 12,
-        "scoreA": 110.0,
+        "scoreA": 110,
         "scoreB": 123.9,
         "type": "Regular Season"
       },
@@ -7620,6 +8311,20 @@ export const DEFAULT_RECORD_BOOK = {
         "week": 1,
         "scoreA": 101.3,
         "scoreB": 131.5,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 16,
+        "scoreA": 129.6,
+        "scoreB": 129.3,
+        "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 1,
+        "scoreA": 135.2,
+        "scoreB": 127.4,
         "type": "Regular Season"
       }
     ],
@@ -7644,6 +8349,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 171.6,
         "scoreB": 80.9,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 6,
+        "scoreA": 99.5,
+        "scoreB": 99.9,
+        "type": "Regular Season"
       }
     ],
     "Alex Burtin|Jeremy Latronica": [
@@ -7671,8 +8383,15 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2023,
         "week": 3,
-        "scoreA": 127.0,
+        "scoreA": 127,
         "scoreB": 135.7,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 7,
+        "scoreA": 162.8,
+        "scoreB": 122.3,
         "type": "Regular Season"
       }
     ],
@@ -7695,7 +8414,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2023,
         "week": 11,
         "scoreA": 75.2,
-        "scoreB": 106.0,
+        "scoreB": 106,
         "type": "Regular Season"
       },
       {
@@ -7704,6 +8423,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 105.6,
         "scoreB": 112.4,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 4,
+        "scoreA": 115.2,
+        "scoreB": 110,
+        "type": "Regular Season"
       }
     ],
     "Alex Burtin|Jordan Cook": [
@@ -7724,7 +8450,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2020,
         "week": 15,
-        "scoreA": 132.0,
+        "scoreA": 132,
         "scoreB": 88.2,
         "type": "Playoffs"
       },
@@ -7745,7 +8471,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2023,
         "week": 16,
-        "scoreA": 137.0,
+        "scoreA": 137,
         "scoreB": 71.6,
         "type": "Playoffs"
       }
@@ -7768,7 +8494,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2022,
         "week": 8,
-        "scoreA": 133.0,
+        "scoreA": 133,
         "scoreB": 124.1,
         "type": "Regular Season"
       },
@@ -7784,8 +8510,15 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2020,
         "week": 9,
-        "scoreA": 113.0,
+        "scoreA": 113,
         "scoreB": 125.7,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 2,
+        "scoreA": 126.9,
+        "scoreB": 103.3,
         "type": "Regular Season"
       }
     ],
@@ -7794,7 +8527,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2022,
         "week": 17,
         "scoreA": 113.2,
-        "scoreB": 147.0,
+        "scoreB": 147,
         "type": "Playoffs"
       }
     ],
@@ -7828,6 +8561,27 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 162.9,
         "scoreB": 114.7,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 14,
+        "scoreA": 130.6,
+        "scoreB": 134.5,
+        "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 12,
+        "scoreA": 96.5,
+        "scoreB": 119.9,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 5,
+        "scoreA": 99.3,
+        "scoreB": 111,
+        "type": "Regular Season"
       }
     ],
     "Alex Burtin|Mike McGrath": [
@@ -7844,6 +8598,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 90.2,
         "scoreB": 114.4,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 11,
+        "scoreA": 155.7,
+        "scoreB": 140.6,
+        "type": "Regular Season"
       }
     ],
     "Alex Burtin|Nash O'Fallon": [
@@ -7851,7 +8612,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2020,
         "week": 7,
         "scoreA": 95.7,
-        "scoreB": 130.0,
+        "scoreB": 130,
         "type": "Regular Season"
       },
       {
@@ -7888,7 +8649,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2022,
         "week": 9,
         "scoreA": 117.2,
-        "scoreB": 98.0,
+        "scoreB": 98,
         "type": "Regular Season"
       }
     ],
@@ -7920,13 +8681,20 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 86.1,
         "scoreB": 124.6,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 9,
+        "scoreA": 115.4,
+        "scoreB": 115.8,
+        "type": "Regular Season"
       }
     ],
     "Alex Burtin|Ryan Stagg": [
       {
         "year": 2019,
         "week": 7,
-        "scoreA": 127.0,
+        "scoreA": 127,
         "scoreB": 67.5,
         "type": "Regular Season"
       },
@@ -7950,6 +8718,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 107.9,
         "scoreB": 108.7,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 3,
+        "scoreA": 86.1,
+        "scoreB": 162.6,
+        "type": "Regular Season"
       }
     ],
     "Alex Burtin|TJ Clark": [
@@ -7972,7 +8747,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2022,
         "week": 5,
-        "scoreA": 104.0,
+        "scoreA": 104,
         "scoreB": 133.8,
         "type": "Regular Season"
       }
@@ -8006,7 +8781,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2021,
         "week": 5,
-        "scoreA": 136.0,
+        "scoreA": 136,
         "scoreB": 92.9,
         "type": "Regular Season"
       }
@@ -8032,7 +8807,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2023,
         "week": 5,
         "scoreA": 94.8,
-        "scoreB": 114.0,
+        "scoreB": 114,
         "type": "Regular Season"
       }
     ],
@@ -8057,6 +8832,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 140.4,
         "scoreB": 91.6,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 6,
+        "scoreA": 110.5,
+        "scoreB": 118.8,
+        "type": "Regular Season"
       }
     ],
     "Alex Hines|Jacob Johnson": [
@@ -8064,7 +8846,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2021,
         "week": 17,
         "scoreA": 165.2,
-        "scoreB": 125.0,
+        "scoreB": 125,
         "type": "Playoffs"
       },
       {
@@ -8073,6 +8855,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 126.2,
         "scoreB": 95.2,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 7,
+        "scoreA": 112.7,
+        "scoreB": 100.7,
+        "type": "Regular Season"
       }
     ],
     "Alex Hines|Jay Turnipseed": [
@@ -8089,6 +8878,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 75.4,
         "scoreB": 120.4,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 2,
+        "scoreA": 117.6,
+        "scoreB": 118.9,
+        "type": "Regular Season"
       }
     ],
     "Alex Hines|Jeremy Latronica": [
@@ -8096,7 +8892,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2021,
         "week": 4,
         "scoreA": 122.5,
-        "scoreB": 149.0,
+        "scoreB": 149,
         "type": "Regular Season"
       },
       {
@@ -8112,6 +8908,20 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 112.4,
         "scoreB": 123.6,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 15,
+        "scoreA": 131.4,
+        "scoreB": 186.2,
+        "type": "Consolation"
+      },
+      {
+        "year": 2024,
+        "week": 1,
+        "scoreA": 151.6,
+        "scoreB": 130.3,
+        "type": "Regular Season"
       }
     ],
     "Alex Hines|Johnny Saliba": [
@@ -8120,6 +8930,20 @@ export const DEFAULT_RECORD_BOOK = {
         "week": 11,
         "scoreA": 101.4,
         "scoreB": 120.2,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 16,
+        "scoreA": 127.8,
+        "scoreB": 102.2,
+        "type": "Consolation"
+      },
+      {
+        "year": 2024,
+        "week": 10,
+        "scoreA": 106.4,
+        "scoreB": 109.4,
         "type": "Regular Season"
       }
     ],
@@ -8166,8 +8990,8 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2021,
         "week": 3,
-        "scoreA": 123.0,
-        "scoreB": 120.0,
+        "scoreA": 123,
+        "scoreB": 120,
         "type": "Regular Season"
       },
       {
@@ -8204,6 +9028,27 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 93.1,
         "scoreB": 127.5,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 14,
+        "scoreA": 120,
+        "scoreB": 51.3,
+        "type": "Consolation"
+      },
+      {
+        "year": 2024,
+        "week": 13,
+        "scoreA": 114.6,
+        "scoreB": 123.8,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 4,
+        "scoreA": 137.1,
+        "scoreB": 124,
+        "type": "Regular Season"
       }
     ],
     "Alex Hines|Michael Albright": [
@@ -8218,7 +9063,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2023,
         "week": 1,
         "scoreA": 125.9,
-        "scoreB": 90.0,
+        "scoreB": 90,
         "type": "Regular Season"
       }
     ],
@@ -8252,6 +9097,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 96.8,
         "scoreB": 104.3,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 11,
+        "scoreA": 102.8,
+        "scoreB": 114.2,
+        "type": "Regular Season"
       }
     ],
     "Alex Hines|Mike McGrath": [
@@ -8261,13 +9113,20 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 128.9,
         "scoreB": 152.1,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 5,
+        "scoreA": 132.6,
+        "scoreB": 95.1,
+        "type": "Regular Season"
       }
     ],
     "Alex Hines|Nick Janusz": [
       {
         "year": 2022,
         "week": 2,
-        "scoreA": 112.0,
+        "scoreA": 112,
         "scoreB": 89.5,
         "type": "Regular Season"
       },
@@ -8284,6 +9143,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 112.3,
         "scoreB": 112.8,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 17,
+        "scoreA": 123.7,
+        "scoreB": 124.6,
+        "type": "Consolation"
       }
     ],
     "Alex Hines|Ross Wicklund": [
@@ -8293,6 +9159,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 96.5,
         "scoreB": 100.4,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 3,
+        "scoreA": 115.9,
+        "scoreB": 102.5,
+        "type": "Regular Season"
       }
     ],
     "Alex Hines|Ryan Stagg": [
@@ -8301,6 +9174,20 @@ export const DEFAULT_RECORD_BOOK = {
         "week": 8,
         "scoreA": 132.2,
         "scoreB": 116.5,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 12,
+        "scoreA": 140.5,
+        "scoreB": 141.8,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 9,
+        "scoreA": 128.9,
+        "scoreB": 156.3,
         "type": "Regular Season"
       }
     ],
@@ -8354,8 +9241,8 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2023,
         "week": 6,
-        "scoreA": 132.0,
-        "scoreB": 107.0,
+        "scoreA": 132,
+        "scoreB": 107,
         "type": "Regular Season"
       }
     ],
@@ -8398,7 +9285,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2022,
         "week": 17,
         "scoreA": 128.8,
-        "scoreB": 153.0,
+        "scoreB": 153,
         "type": "Playoffs"
       }
     ],
@@ -8453,7 +9340,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2022,
         "week": 8,
         "scoreA": 153.8,
-        "scoreB": 124.0,
+        "scoreB": 124,
         "type": "Regular Season"
       },
       {
@@ -8468,7 +9355,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2022,
         "week": 10,
-        "scoreA": 105.0,
+        "scoreA": 105,
         "scoreB": 77.6,
         "type": "Regular Season"
       },
@@ -8599,21 +9486,35 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 125.6,
         "scoreB": 84.5,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 14,
+        "scoreA": 98.4,
+        "scoreB": 119.3,
+        "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 2,
+        "scoreA": 89.7,
+        "scoreB": 152.9,
+        "type": "Regular Season"
       }
     ],
     "Chris Bernosky|Dustin Hejdak": [
       {
         "year": 2020,
         "week": 16,
-        "scoreA": 100.0,
-        "scoreB": 90.0,
+        "scoreA": 100,
+        "scoreB": 90,
         "type": "Playoffs"
       },
       {
         "year": 2021,
         "week": 1,
         "scoreA": 144.5,
-        "scoreB": 124.0,
+        "scoreB": 124,
         "type": "Regular Season"
       }
     ],
@@ -8637,6 +9538,20 @@ export const DEFAULT_RECORD_BOOK = {
         "week": 10,
         "scoreA": 100.3,
         "scoreB": 62.8,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 16,
+        "scoreA": 121.7,
+        "scoreB": 108.1,
+        "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 6,
+        "scoreA": 154.5,
+        "scoreB": 135.6,
         "type": "Regular Season"
       }
     ],
@@ -8665,7 +9580,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2022,
         "week": 3,
-        "scoreA": 91.0,
+        "scoreA": 91,
         "scoreB": 124.3,
         "type": "Regular Season"
       },
@@ -8682,6 +9597,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 158.9,
         "scoreB": 118.7,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 5,
+        "scoreA": 121,
+        "scoreB": 89.3,
+        "type": "Regular Season"
       }
     ],
     "Chris Bernosky|Greg MacDonald": [
@@ -8718,7 +9640,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2021,
         "week": 4,
-        "scoreA": 177.0,
+        "scoreA": 177,
         "scoreB": 116.3,
         "type": "Regular Season"
       },
@@ -8748,7 +9670,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2021,
         "week": 12,
-        "scoreA": 71.0,
+        "scoreA": 71,
         "scoreB": 93.1,
         "type": "Regular Season"
       },
@@ -8765,7 +9687,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2020,
         "week": 7,
         "scoreA": 107.6,
-        "scoreB": 160.0,
+        "scoreB": 160,
         "type": "Regular Season"
       },
       {
@@ -8841,6 +9763,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 132.5,
         "scoreB": 129.3,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 10,
+        "scoreA": 118.8,
+        "scoreB": 112.2,
+        "type": "Regular Season"
       }
     ],
     "Chris Bernosky|Mason Biberstein": [
@@ -8855,7 +9784,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2019,
         "week": 12,
         "scoreA": 144.2,
-        "scoreB": 85.0,
+        "scoreB": 85,
         "type": "Regular Season"
       },
       {
@@ -8903,8 +9832,22 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2023,
         "week": 13,
-        "scoreA": 141.0,
+        "scoreA": 141,
         "scoreB": 159.1,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 13,
+        "scoreA": 109.3,
+        "scoreB": 148,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 7,
+        "scoreA": 104.6,
+        "scoreB": 64.9,
         "type": "Regular Season"
       }
     ],
@@ -8927,7 +9870,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2020,
         "week": 4,
         "scoreA": 106.3,
-        "scoreB": 101.0,
+        "scoreB": 101,
         "type": "Regular Season"
       }
     ],
@@ -8951,8 +9894,8 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2020,
         "week": 2,
-        "scoreA": 141.0,
-        "scoreB": 150.0,
+        "scoreA": 141,
+        "scoreB": 150,
         "type": "Regular Season"
       },
       {
@@ -8975,6 +9918,20 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 90.4,
         "scoreB": 130.5,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 12,
+        "scoreA": 107.2,
+        "scoreB": 82.8,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 3,
+        "scoreA": 90.1,
+        "scoreB": 147.6,
+        "type": "Regular Season"
       }
     ],
     "Chris Bernosky|Mike McGrath": [
@@ -9012,7 +9969,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2021,
         "week": 8,
         "scoreA": 145.2,
-        "scoreB": 117.0,
+        "scoreB": 117,
         "type": "Regular Season"
       },
       {
@@ -9025,8 +9982,15 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2023,
         "week": 2,
-        "scoreA": 152.0,
+        "scoreA": 152,
         "scoreB": 129.5,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 4,
+        "scoreA": 98.6,
+        "scoreB": 77.5,
         "type": "Regular Season"
       }
     ],
@@ -9044,6 +10008,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 75.7,
         "scoreB": 109.8,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 8,
+        "scoreA": 127.6,
+        "scoreB": 108.2,
+        "type": "Regular Season"
       }
     ],
     "Chris Bernosky|Ross Netzel": [
@@ -9060,7 +10031,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2023,
         "week": 1,
         "scoreA": 134.9,
-        "scoreB": 70.0,
+        "scoreB": 70,
         "type": "Regular Season"
       }
     ],
@@ -9068,14 +10039,14 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2020,
         "week": 11,
-        "scoreA": 101.0,
+        "scoreA": 101,
         "scoreB": 136.8,
         "type": "Regular Season"
       },
       {
         "year": 2023,
         "week": 7,
-        "scoreA": 119.0,
+        "scoreA": 119,
         "scoreB": 153.4,
         "type": "Regular Season"
       }
@@ -9084,8 +10055,8 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2019,
         "week": 4,
-        "scoreA": 97.0,
-        "scoreB": 77.0,
+        "scoreA": 97,
+        "scoreB": 77,
         "type": "Regular Season"
       }
     ],
@@ -9096,6 +10067,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 104.1,
         "scoreB": 147.6,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 11,
+        "scoreA": 100.8,
+        "scoreB": 119.5,
+        "type": "Regular Season"
       }
     ],
     "Donald Smith|Dustin Hejdak": [
@@ -9128,6 +10106,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 110.6,
         "scoreB": 115.9,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 8,
+        "scoreA": 169.8,
+        "scoreB": 137.3,
+        "type": "Regular Season"
       }
     ],
     "Donald Smith|Grant Earwood": [
@@ -9142,7 +10127,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2021,
         "week": 7,
         "scoreA": 136.1,
-        "scoreB": 76.0,
+        "scoreB": 76,
         "type": "Regular Season"
       },
       {
@@ -9155,9 +10140,16 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2022,
         "week": 15,
-        "scoreA": 114.0,
+        "scoreA": 114,
         "scoreB": 93.9,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 7,
+        "scoreA": 122.1,
+        "scoreB": 61.4,
+        "type": "Regular Season"
       }
     ],
     "Donald Smith|Greg MacDonald": [
@@ -9188,7 +10180,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2020,
         "week": 11,
         "scoreA": 105.1,
-        "scoreB": 110.0,
+        "scoreB": 110,
         "type": "Regular Season"
       }
     ],
@@ -9203,7 +10195,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2020,
         "week": 14,
-        "scoreA": 101.0,
+        "scoreA": 101,
         "scoreB": 154.5,
         "type": "Playoffs"
       },
@@ -9270,6 +10262,13 @@ export const DEFAULT_RECORD_BOOK = {
         "week": 13,
         "scoreA": 102.9,
         "scoreB": 130.9,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 13,
+        "scoreA": 121.2,
+        "scoreB": 115.8,
         "type": "Regular Season"
       }
     ],
@@ -9344,7 +10343,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2022,
         "week": 10,
-        "scoreA": 135.0,
+        "scoreA": 135,
         "scoreB": 131.9,
         "type": "Regular Season"
       },
@@ -9353,6 +10352,13 @@ export const DEFAULT_RECORD_BOOK = {
         "week": 4,
         "scoreA": 119.5,
         "scoreB": 157.6,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 4,
+        "scoreA": 102,
+        "scoreB": 92.4,
         "type": "Regular Season"
       }
     ],
@@ -9370,6 +10376,27 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 100.5,
         "scoreB": 112.2,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 15,
+        "scoreA": 151.2,
+        "scoreB": 174.6,
+        "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 12,
+        "scoreA": 112.3,
+        "scoreB": 115.4,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 9,
+        "scoreA": 98.6,
+        "scoreB": 130.4,
+        "type": "Regular Season"
       }
     ],
     "Donald Smith|Michael Albright": [
@@ -9378,6 +10405,20 @@ export const DEFAULT_RECORD_BOOK = {
         "week": 7,
         "scoreA": 114.7,
         "scoreB": 136.7,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 16,
+        "scoreA": 120.2,
+        "scoreB": 124.6,
+        "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 3,
+        "scoreA": 111.4,
+        "scoreB": 128.4,
         "type": "Regular Season"
       }
     ],
@@ -9392,7 +10433,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2021,
         "week": 16,
-        "scoreA": 185.0,
+        "scoreA": 185,
         "scoreB": 97.9,
         "type": "Playoffs"
       },
@@ -9416,6 +10457,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 88.2,
         "scoreB": 105.4,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 5,
+        "scoreA": 121.9,
+        "scoreB": 110.8,
+        "type": "Regular Season"
       }
     ],
     "Donald Smith|Michael Riedl": [
@@ -9438,6 +10486,13 @@ export const DEFAULT_RECORD_BOOK = {
         "week": 17,
         "scoreA": 123.6,
         "scoreB": 89.8,
+        "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 17,
+        "scoreA": 89.3,
+        "scoreB": 139.9,
         "type": "Playoffs"
       }
     ],
@@ -9469,7 +10524,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2021,
         "week": 11,
         "scoreA": 114.3,
-        "scoreB": 133.0,
+        "scoreB": 133,
         "type": "Regular Season"
       },
       {
@@ -9485,6 +10540,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 128.9,
         "scoreB": 142.9,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 6,
+        "scoreA": 112.7,
+        "scoreB": 114.7,
+        "type": "Regular Season"
       }
     ],
     "Donald Smith|Nick Janusz": [
@@ -9507,6 +10569,13 @@ export const DEFAULT_RECORD_BOOK = {
         "week": 5,
         "scoreA": 124.7,
         "scoreB": 101.3,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 10,
+        "scoreA": 119,
+        "scoreB": 67.8,
         "type": "Regular Season"
       }
     ],
@@ -9552,7 +10621,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2023,
         "week": 8,
         "scoreA": 82.7,
-        "scoreB": 148.0,
+        "scoreB": 148,
         "type": "Regular Season"
       }
     ],
@@ -9577,6 +10646,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 112.1,
         "scoreB": 88.8,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 1,
+        "scoreA": 92.7,
+        "scoreB": 76.9,
+        "type": "Regular Season"
       }
     ],
     "Dustin Hejdak|Gavin Rudoll": [
@@ -9584,7 +10660,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2021,
         "week": 17,
         "scoreA": 112.6,
-        "scoreB": 102.0,
+        "scoreB": 102,
         "type": "Playoffs"
       }
     ],
@@ -9618,7 +10694,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2020,
         "week": 10,
         "scoreA": 86.3,
-        "scoreB": 100.0,
+        "scoreB": 100,
         "type": "Regular Season"
       }
     ],
@@ -9688,7 +10764,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2021,
         "week": 3,
-        "scoreA": 104.0,
+        "scoreA": 104,
         "scoreB": 155.7,
         "type": "Regular Season"
       }
@@ -9745,7 +10821,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2021,
         "week": 11,
-        "scoreA": 69.0,
+        "scoreA": 69,
         "scoreB": 105.8,
         "type": "Regular Season"
       }
@@ -9755,7 +10831,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2019,
         "week": 10,
         "scoreA": 124.1,
-        "scoreB": 94.0,
+        "scoreB": 94,
         "type": "Regular Season"
       },
       {
@@ -9768,7 +10844,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2020,
         "week": 15,
-        "scoreA": 90.0,
+        "scoreA": 90,
         "scoreB": 104.8,
         "type": "Playoffs"
       },
@@ -9785,7 +10861,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2019,
         "week": 8,
         "scoreA": 101.1,
-        "scoreB": 98.0,
+        "scoreB": 98,
         "type": "Regular Season"
       },
       {
@@ -9799,7 +10875,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2021,
         "week": 10,
         "scoreA": 103.6,
-        "scoreB": 137.0,
+        "scoreB": 137,
         "type": "Regular Season"
       }
     ],
@@ -9844,7 +10920,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2021,
         "week": 15,
-        "scoreA": 122.0,
+        "scoreA": 122,
         "scoreB": 88.5,
         "type": "Playoffs"
       }
@@ -9923,6 +10999,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 122.3,
         "scoreB": 106.3,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 1,
+        "scoreA": 113,
+        "scoreB": 124,
+        "type": "Regular Season"
       }
     ],
     "Gavin Rudoll|Greg MacDonald": [
@@ -9930,7 +11013,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2019,
         "week": 11,
         "scoreA": 129.6,
-        "scoreB": 81.0,
+        "scoreB": 81,
         "type": "Regular Season"
       },
       {
@@ -9943,7 +11026,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2021,
         "week": 4,
-        "scoreA": 145.0,
+        "scoreA": 145,
         "scoreB": 81.9,
         "type": "Regular Season"
       },
@@ -9981,7 +11064,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2021,
         "week": 7,
         "scoreA": 103.7,
-        "scoreB": 101.0,
+        "scoreB": 101,
         "type": "Regular Season"
       },
       {
@@ -9997,6 +11080,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 75.2,
         "scoreB": 134.5,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 17,
+        "scoreA": 96.7,
+        "scoreB": 130.3,
+        "type": "Playoffs"
       }
     ],
     "Gavin Rudoll|Jay Turnipseed": [
@@ -10033,7 +11123,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2020,
         "week": 6,
-        "scoreA": 120.0,
+        "scoreA": 120,
         "scoreB": 102.8,
         "type": "Regular Season"
       }
@@ -10043,14 +11133,14 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2020,
         "week": 2,
         "scoreA": 74.8,
-        "scoreB": 134.0,
+        "scoreB": 134,
         "type": "Regular Season"
       },
       {
         "year": 2020,
         "week": 14,
         "scoreA": 163.6,
-        "scoreB": 138.0,
+        "scoreB": 138,
         "type": "Playoffs"
       },
       {
@@ -10073,7 +11163,14 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2020,
         "week": 1,
         "scoreA": 85.7,
-        "scoreB": 121.0,
+        "scoreB": 121,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 2,
+        "scoreA": 139.9,
+        "scoreB": 116.9,
         "type": "Regular Season"
       }
     ],
@@ -10116,8 +11213,15 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2023,
         "week": 7,
-        "scoreA": 137.0,
+        "scoreA": 137,
         "scoreB": 142.3,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 3,
+        "scoreA": 97.2,
+        "scoreB": 104.9,
         "type": "Regular Season"
       }
     ],
@@ -10125,15 +11229,15 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2019,
         "week": 4,
-        "scoreA": 133.0,
+        "scoreA": 133,
         "scoreB": 122.2,
         "type": "Regular Season"
       },
       {
         "year": 2019,
         "week": 14,
-        "scoreA": 108.0,
-        "scoreB": 122.0,
+        "scoreA": 108,
+        "scoreB": 122,
         "type": "Playoffs"
       },
       {
@@ -10146,7 +11250,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2022,
         "week": 4,
-        "scoreA": 129.0,
+        "scoreA": 129,
         "scoreB": 128.2,
         "type": "Regular Season"
       },
@@ -10154,7 +11258,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2023,
         "week": 5,
         "scoreA": 107.7,
-        "scoreB": 174.0,
+        "scoreB": 174,
         "type": "Regular Season"
       },
       {
@@ -10188,6 +11292,20 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 98.6,
         "scoreB": 107.5,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 14,
+        "scoreA": 135.5,
+        "scoreB": 162.3,
+        "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 9,
+        "scoreA": 113.7,
+        "scoreB": 158.3,
+        "type": "Regular Season"
       }
     ],
     "Gavin Rudoll|Michael Coghlin": [
@@ -10195,7 +11313,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2019,
         "week": 1,
         "scoreA": 153.1,
-        "scoreB": 97.0,
+        "scoreB": 97,
         "type": "Regular Season"
       },
       {
@@ -10217,6 +11335,13 @@ export const DEFAULT_RECORD_BOOK = {
         "week": 1,
         "scoreA": 117.7,
         "scoreB": 103.2,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 11,
+        "scoreA": 95.9,
+        "scoreB": 127.1,
         "type": "Regular Season"
       }
     ],
@@ -10245,7 +11370,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2022,
         "week": 2,
-        "scoreA": 159.0,
+        "scoreA": 159,
         "scoreB": 153.8,
         "type": "Regular Season"
       },
@@ -10268,6 +11393,13 @@ export const DEFAULT_RECORD_BOOK = {
         "week": 13,
         "scoreA": 115.8,
         "scoreB": 65.3,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 13,
+        "scoreA": 119.7,
+        "scoreB": 156.1,
         "type": "Regular Season"
       }
     ],
@@ -10322,6 +11454,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 171.9,
         "scoreB": 137.8,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 10,
+        "scoreA": 118.6,
+        "scoreB": 77.3,
+        "type": "Regular Season"
       }
     ],
     "Gavin Rudoll|Nick Janusz": [
@@ -10337,6 +11476,13 @@ export const DEFAULT_RECORD_BOOK = {
         "week": 9,
         "scoreA": 110.2,
         "scoreB": 94.5,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 4,
+        "scoreA": 127.4,
+        "scoreB": 113.6,
         "type": "Regular Season"
       }
     ],
@@ -10425,6 +11571,20 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 147.6,
         "scoreB": 145.6,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 12,
+        "scoreA": 109.6,
+        "scoreB": 93,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 7,
+        "scoreA": 104.7,
+        "scoreB": 75.3,
+        "type": "Regular Season"
       }
     ],
     "Grant Earwood|Greg MacDonald": [
@@ -10439,14 +11599,14 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2021,
         "week": 14,
         "scoreA": 121.4,
-        "scoreB": 143.0,
+        "scoreB": 143,
         "type": "Playoffs"
       },
       {
         "year": 2022,
         "week": 9,
         "scoreA": 108.3,
-        "scoreB": 106.0,
+        "scoreB": 106,
         "type": "Regular Season"
       },
       {
@@ -10469,7 +11629,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2021,
         "week": 16,
         "scoreA": 103.8,
-        "scoreB": 85.0,
+        "scoreB": 85,
         "type": "Playoffs"
       },
       {
@@ -10485,7 +11645,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2021,
         "week": 3,
         "scoreA": 87.8,
-        "scoreB": 141.0,
+        "scoreB": 141,
         "type": "Regular Season"
       },
       {
@@ -10507,7 +11667,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2020,
         "week": 2,
-        "scoreA": 141.0,
+        "scoreA": 141,
         "scoreB": 129.1,
         "type": "Regular Season"
       },
@@ -10531,7 +11691,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2019,
         "week": 8,
         "scoreA": 115.2,
-        "scoreB": 132.0,
+        "scoreB": 132,
         "type": "Regular Season"
       },
       {
@@ -10540,6 +11700,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 104.8,
         "scoreB": 93.3,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 17,
+        "scoreA": 99.4,
+        "scoreB": 150.3,
+        "type": "Consolation"
       }
     ],
     "Grant Earwood|Jordan Cook": [
@@ -10563,6 +11730,27 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 107.2,
         "scoreB": 112.9,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 15,
+        "scoreA": 91.3,
+        "scoreB": 165.1,
+        "type": "Consolation"
+      },
+      {
+        "year": 2024,
+        "week": 12,
+        "scoreA": 138.3,
+        "scoreB": 106.6,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 3,
+        "scoreA": 65.6,
+        "scoreB": 123.2,
+        "type": "Regular Season"
       }
     ],
     "Grant Earwood|Mason Biberstein": [
@@ -10576,7 +11764,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2021,
         "week": 6,
-        "scoreA": 151.0,
+        "scoreA": 151,
         "scoreB": 120.1,
         "type": "Regular Season"
       },
@@ -10600,6 +11788,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 87.2,
         "scoreB": 155.3,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 10,
+        "scoreA": 103.4,
+        "scoreB": 97,
+        "type": "Regular Season"
       }
     ],
     "Grant Earwood|Matt Denning": [
@@ -10639,6 +11834,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 111.7,
         "scoreB": 94.3,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 6,
+        "scoreA": 88.5,
+        "scoreB": 146.7,
+        "type": "Regular Season"
       }
     ],
     "Grant Earwood|Michael Coghlin": [
@@ -10666,8 +11868,8 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2023,
         "week": 3,
-        "scoreA": 121.0,
-        "scoreB": 139.0,
+        "scoreA": 121,
+        "scoreB": 139,
         "type": "Regular Season"
       },
       {
@@ -10676,6 +11878,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 87.3,
         "scoreB": 82.9,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 2,
+        "scoreA": 124.4,
+        "scoreB": 102.5,
+        "type": "Regular Season"
       }
     ],
     "Grant Earwood|Michael Riedl": [
@@ -10738,6 +11947,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 76.1,
         "scoreB": 85.1,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 11,
+        "scoreA": 103.6,
+        "scoreB": 147.5,
+        "type": "Regular Season"
       }
     ],
     "Grant Earwood|Nick Janusz": [
@@ -10759,7 +11975,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2022,
         "week": 14,
         "scoreA": 108.7,
-        "scoreB": 102.0,
+        "scoreB": 102,
         "type": "Playoffs"
       },
       {
@@ -10767,6 +11983,20 @@ export const DEFAULT_RECORD_BOOK = {
         "week": 11,
         "scoreA": 90.6,
         "scoreB": 97.2,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 16,
+        "scoreA": 138.1,
+        "scoreB": 145.7,
+        "type": "Consolation"
+      },
+      {
+        "year": 2024,
+        "week": 9,
+        "scoreA": 109.9,
+        "scoreB": 134.9,
         "type": "Regular Season"
       }
     ],
@@ -10832,6 +12062,20 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 142.9,
         "scoreB": 141.4,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 14,
+        "scoreA": 140,
+        "scoreB": 117.6,
+        "type": "Consolation"
+      },
+      {
+        "year": 2024,
+        "week": 8,
+        "scoreA": 100.6,
+        "scoreB": 125.5,
+        "type": "Regular Season"
       }
     ],
     "Greg MacDonald|Jackson Kurtz": [
@@ -10839,7 +12083,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2020,
         "week": 9,
         "scoreA": 109.6,
-        "scoreB": 100.0,
+        "scoreB": 100,
         "type": "Regular Season"
       }
     ],
@@ -10871,6 +12115,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 127.7,
         "scoreB": 137.5,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 11,
+        "scoreA": 97.2,
+        "scoreB": 132.6,
+        "type": "Regular Season"
       }
     ],
     "Greg MacDonald|Jay Turnipseed": [
@@ -10892,7 +12143,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2021,
         "week": 6,
         "scoreA": 110.5,
-        "scoreB": 108.0,
+        "scoreB": 108,
         "type": "Regular Season"
       },
       {
@@ -10908,6 +12159,27 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 140.5,
         "scoreB": 94.9,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 16,
+        "scoreA": 140.8,
+        "scoreB": 110.8,
+        "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 12,
+        "scoreA": 87.8,
+        "scoreB": 78.3,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 4,
+        "scoreA": 168.1,
+        "scoreB": 106.2,
+        "type": "Regular Season"
       }
     ],
     "Greg MacDonald|Jeremy Latronica": [
@@ -10915,7 +12187,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2022,
         "week": 8,
         "scoreA": 135.6,
-        "scoreB": 119.0,
+        "scoreB": 119,
         "type": "Regular Season"
       },
       {
@@ -10924,6 +12196,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 73.4,
         "scoreB": 122.5,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 5,
+        "scoreA": 123.1,
+        "scoreB": 142.8,
+        "type": "Regular Season"
       }
     ],
     "Greg MacDonald|Jordan Cook": [
@@ -10931,7 +12210,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2019,
         "week": 16,
         "scoreA": 113.7,
-        "scoreB": 91.0,
+        "scoreB": 91,
         "type": "Playoffs"
       },
       {
@@ -10946,7 +12225,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2019,
         "week": 8,
-        "scoreA": 155.0,
+        "scoreA": 155,
         "scoreB": 139.2,
         "type": "Regular Season"
       },
@@ -10968,7 +12247,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2022,
         "week": 15,
         "scoreA": 82.2,
-        "scoreB": 116.0,
+        "scoreB": 116,
         "type": "Playoffs"
       },
       {
@@ -10977,6 +12256,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 145.7,
         "scoreB": 94.4,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 17,
+        "scoreA": 126.1,
+        "scoreB": 169.9,
+        "type": "Playoffs"
       }
     ],
     "Greg MacDonald|Matt Denning": [
@@ -11006,6 +12292,13 @@ export const DEFAULT_RECORD_BOOK = {
         "week": 1,
         "scoreA": 61.2,
         "scoreB": 68.8,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 8,
+        "scoreA": 171.2,
+        "scoreB": 127.3,
         "type": "Regular Season"
       }
     ],
@@ -11080,7 +12373,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2022,
         "week": 13,
-        "scoreA": 118.0,
+        "scoreA": 118,
         "scoreB": 82.3,
         "type": "Regular Season"
       },
@@ -11097,6 +12390,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 92.3,
         "scoreB": 143.8,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 13,
+        "scoreA": 135.2,
+        "scoreB": 120,
+        "type": "Regular Season"
       }
     ],
     "Greg MacDonald|Michael Riedl": [
@@ -11104,14 +12404,21 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2020,
         "week": 6,
         "scoreA": 85.2,
-        "scoreB": 104.0,
+        "scoreB": 104,
         "type": "Regular Season"
       },
       {
         "year": 2023,
         "week": 6,
         "scoreA": 108.5,
-        "scoreB": 130.0,
+        "scoreB": 130,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 3,
+        "scoreA": 173.5,
+        "scoreB": 113.3,
         "type": "Regular Season"
       }
     ],
@@ -11121,6 +12428,13 @@ export const DEFAULT_RECORD_BOOK = {
         "week": 8,
         "scoreA": 127.7,
         "scoreB": 101.9,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 9,
+        "scoreA": 117.6,
+        "scoreB": 122.9,
         "type": "Regular Season"
       }
     ],
@@ -11142,7 +12456,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2023,
         "week": 17,
-        "scoreA": 99.0,
+        "scoreA": 99,
         "scoreB": 107.1,
         "type": "Playoffs"
       }
@@ -11186,7 +12500,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2023,
         "week": 16,
-        "scoreA": 110.0,
+        "scoreA": 110,
         "scoreB": 118.8,
         "type": "Playoffs"
       }
@@ -11204,8 +12518,8 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2020,
         "week": 3,
-        "scoreA": 163.0,
-        "scoreB": 96.0,
+        "scoreA": 163,
+        "scoreB": 96,
         "type": "Regular Season"
       },
       {
@@ -11214,6 +12528,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 110.9,
         "scoreB": 116.5,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 7,
+        "scoreA": 103.5,
+        "scoreB": 95.1,
+        "type": "Regular Season"
       }
     ],
     "Greg MacDonald|Ryan Stagg": [
@@ -11230,6 +12551,20 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 139.4,
         "scoreB": 52.4,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 15,
+        "scoreA": 139,
+        "scoreB": 137.5,
+        "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 1,
+        "scoreA": 146,
+        "scoreB": 108.7,
+        "type": "Regular Season"
       }
     ],
     "Greg MacDonald|Shayne Turner": [
@@ -11246,7 +12581,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2020,
         "week": 1,
         "scoreA": 120.7,
-        "scoreB": 118.0,
+        "scoreB": 118,
         "type": "Regular Season"
       },
       {
@@ -11278,7 +12613,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2020,
         "week": 2,
         "scoreA": 107.3,
-        "scoreB": 93.0,
+        "scoreB": 93,
         "type": "Regular Season"
       },
       {
@@ -11293,7 +12628,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2020,
         "week": 16,
-        "scoreA": 100.0,
+        "scoreA": 100,
         "scoreB": 111.3,
         "type": "Playoffs"
       }
@@ -11302,7 +12637,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2020,
         "week": 12,
-        "scoreA": 100.0,
+        "scoreA": 100,
         "scoreB": 151.9,
         "type": "Regular Season"
       }
@@ -11327,7 +12662,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2020,
         "week": 13,
-        "scoreA": 100.0,
+        "scoreA": 100,
         "scoreB": 56.6,
         "type": "Playoffs"
       }
@@ -11343,7 +12678,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2020,
         "week": 15,
-        "scoreA": 100.0,
+        "scoreA": 100,
         "scoreB": 101.8,
         "type": "Playoffs"
       }
@@ -11370,7 +12705,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2020,
         "week": 8,
-        "scoreA": 100.0,
+        "scoreA": 100,
         "scoreB": 157.3,
         "type": "Regular Season"
       }
@@ -11393,8 +12728,8 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2020,
         "week": 9,
-        "scoreA": 134.0,
-        "scoreB": 82.0,
+        "scoreA": 134,
+        "scoreB": 82,
         "type": "Regular Season"
       },
       {
@@ -11410,6 +12745,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 86.7,
         "scoreB": 113.6,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 5,
+        "scoreA": 143.5,
+        "scoreB": 102.3,
+        "type": "Regular Season"
       }
     ],
     "Jacob Johnson|Jeremy Latronica": [
@@ -11418,6 +12760,20 @@ export const DEFAULT_RECORD_BOOK = {
         "week": 10,
         "scoreA": 116.5,
         "scoreB": 117.1,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 12,
+        "scoreA": 134.4,
+        "scoreB": 109.7,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 8,
+        "scoreA": 108.4,
+        "scoreB": 123.8,
         "type": "Regular Season"
       }
     ],
@@ -11434,6 +12790,13 @@ export const DEFAULT_RECORD_BOOK = {
         "week": 2,
         "scoreA": 121.4,
         "scoreB": 98.3,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 9,
+        "scoreA": 113.6,
+        "scoreB": 102.1,
         "type": "Regular Season"
       }
     ],
@@ -11481,7 +12844,14 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2022,
         "week": 1,
         "scoreA": 115.3,
-        "scoreB": 142.0,
+        "scoreB": 142,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 3,
+        "scoreA": 83.3,
+        "scoreB": 92.6,
         "type": "Regular Season"
       }
     ],
@@ -11490,7 +12860,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2019,
         "week": 1,
         "scoreA": 140.5,
-        "scoreB": 116.0,
+        "scoreB": 116,
         "type": "Regular Season"
       }
     ],
@@ -11544,7 +12914,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2020,
         "week": 10,
-        "scoreA": 104.0,
+        "scoreA": 104,
         "scoreB": 102.1,
         "type": "Regular Season"
       },
@@ -11553,6 +12923,13 @@ export const DEFAULT_RECORD_BOOK = {
         "week": 7,
         "scoreA": 91.2,
         "scoreB": 127.4,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 4,
+        "scoreA": 88.2,
+        "scoreB": 99.5,
         "type": "Regular Season"
       }
     ],
@@ -11582,7 +12959,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2023,
         "week": 4,
         "scoreA": 131.7,
-        "scoreB": 117.0,
+        "scoreB": 117,
         "type": "Regular Season"
       },
       {
@@ -11591,6 +12968,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 160.7,
         "scoreB": 137.4,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 2,
+        "scoreA": 141.8,
+        "scoreB": 130.6,
+        "type": "Regular Season"
       }
     ],
     "Jacob Johnson|Nash O'Fallon": [
@@ -11650,7 +13034,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2019,
         "week": 7,
-        "scoreA": 126.0,
+        "scoreA": 126,
         "scoreB": 82.8,
         "type": "Regular Season"
       }
@@ -11659,8 +13043,8 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2019,
         "week": 16,
-        "scoreA": 130.0,
-        "scoreB": 143.0,
+        "scoreA": 130,
+        "scoreB": 143,
         "type": "Playoffs"
       },
       {
@@ -11680,7 +13064,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2023,
         "week": 5,
-        "scoreA": 87.0,
+        "scoreA": 87,
         "scoreB": 145.1,
         "type": "Regular Season"
       },
@@ -11688,7 +13072,14 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2023,
         "week": 12,
         "scoreA": 125.8,
-        "scoreB": 93.0,
+        "scoreB": 93,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 6,
+        "scoreA": 132.6,
+        "scoreB": 130.8,
         "type": "Regular Season"
       }
     ],
@@ -11711,7 +13102,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2022,
         "week": 4,
         "scoreA": 78.6,
-        "scoreB": 135.0,
+        "scoreB": 135,
         "type": "Regular Season"
       },
       {
@@ -11727,6 +13118,20 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 105.6,
         "scoreB": 156.5,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 14,
+        "scoreA": 108.3,
+        "scoreB": 131.7,
+        "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 10,
+        "scoreA": 106.2,
+        "scoreB": 111.5,
+        "type": "Regular Season"
       }
     ],
     "Jacob Johnson|Shayne Turner": [
@@ -11750,7 +13155,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2020,
         "week": 11,
         "scoreA": 106.9,
-        "scoreB": 131.0,
+        "scoreB": 131,
         "type": "Regular Season"
       },
       {
@@ -11764,7 +13169,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2021,
         "week": 13,
         "scoreA": 86.2,
-        "scoreB": 87.0,
+        "scoreB": 87,
         "type": "Regular Season"
       },
       {
@@ -11786,6 +13191,13 @@ export const DEFAULT_RECORD_BOOK = {
         "week": 13,
         "scoreA": 126.2,
         "scoreB": 130.1,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 13,
+        "scoreA": 112.7,
+        "scoreB": 109.8,
         "type": "Regular Season"
       }
     ],
@@ -11810,6 +13222,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 133.4,
         "scoreB": 154.2,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 11,
+        "scoreA": 106.7,
+        "scoreB": 101,
+        "type": "Regular Season"
       }
     ],
     "Jay Turnipseed|Johnny Saliba": [
@@ -11819,6 +13238,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 95.8,
         "scoreB": 103.4,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 8,
+        "scoreA": 153.4,
+        "scoreB": 101.6,
+        "type": "Regular Season"
       }
     ],
     "Jay Turnipseed|Mason Biberstein": [
@@ -11826,7 +13252,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2019,
         "week": 4,
         "scoreA": 128.6,
-        "scoreB": 105.0,
+        "scoreB": 105,
         "type": "Regular Season"
       },
       {
@@ -11865,6 +13291,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 99.6,
         "scoreB": 121.2,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 10,
+        "scoreA": 93.7,
+        "scoreB": 88.2,
+        "type": "Regular Season"
       }
     ],
     "Jay Turnipseed|Matt Pohlen": [
@@ -11880,7 +13313,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2020,
         "week": 8,
-        "scoreA": 122.0,
+        "scoreA": 122,
         "scoreB": 89.3,
         "type": "Regular Season"
       },
@@ -11940,8 +13373,22 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2023,
         "week": 10,
-        "scoreA": 48.0,
+        "scoreA": 48,
         "scoreB": 133.1,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 15,
+        "scoreA": 136.2,
+        "scoreB": 112.9,
+        "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 9,
+        "scoreA": 148.5,
+        "scoreB": 87.4,
         "type": "Regular Season"
       }
     ],
@@ -11966,6 +13413,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 84.5,
         "scoreB": 108.5,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 3,
+        "scoreA": 113.9,
+        "scoreB": 113.6,
+        "type": "Regular Season"
       }
     ],
     "Jay Turnipseed|Nash O'Fallon": [
@@ -11979,7 +13433,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2021,
         "week": 7,
-        "scoreA": 157.0,
+        "scoreA": 157,
         "scoreB": 94.3,
         "type": "Regular Season"
       },
@@ -11996,6 +13450,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 136.9,
         "scoreB": 106.5,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 17,
+        "scoreA": 110.7,
+        "scoreB": 123.7,
+        "type": "Playoffs"
       }
     ],
     "Jay Turnipseed|Nick Janusz": [
@@ -12048,8 +13509,8 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2020,
         "week": 4,
-        "scoreA": 118.0,
-        "scoreB": 162.0,
+        "scoreA": 118,
+        "scoreB": 162,
         "type": "Regular Season"
       },
       {
@@ -12062,8 +13523,15 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2022,
         "week": 12,
-        "scoreA": 113.0,
-        "scoreB": 102.0,
+        "scoreA": 113,
+        "scoreB": 102,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 1,
+        "scoreA": 80.1,
+        "scoreB": 77.2,
         "type": "Regular Season"
       }
     ],
@@ -12072,7 +13540,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2022,
         "week": 8,
         "scoreA": 137.2,
-        "scoreB": 117.0,
+        "scoreB": 117,
         "type": "Regular Season"
       },
       {
@@ -12081,6 +13549,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 125.2,
         "scoreB": 114.5,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 7,
+        "scoreA": 98.2,
+        "scoreB": 91.2,
+        "type": "Regular Season"
       }
     ],
     "Jay Turnipseed|Shayne Turner": [
@@ -12111,7 +13586,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2023,
         "week": 5,
         "scoreA": 97.7,
-        "scoreB": 146.0,
+        "scoreB": 146,
         "type": "Regular Season"
       }
     ],
@@ -12119,7 +13594,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2019,
         "week": 9,
-        "scoreA": 50.0,
+        "scoreA": 50,
         "scoreB": 179.4,
         "type": "Regular Season"
       },
@@ -12150,6 +13625,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 158.9,
         "scoreB": 125.1,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 3,
+        "scoreA": 98,
+        "scoreB": 121.6,
+        "type": "Regular Season"
       }
     ],
     "Jeremy Latronica|Jordan Cook": [
@@ -12157,7 +13639,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2019,
         "week": 4,
         "scoreA": 117.6,
-        "scoreB": 156.0,
+        "scoreB": 156,
         "type": "Regular Season"
       },
       {
@@ -12191,9 +13673,16 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2023,
         "week": 9,
-        "scoreA": 109.0,
+        "scoreA": 109,
         "scoreB": 103.5,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 17,
+        "scoreA": 123.3,
+        "scoreB": 108.2,
+        "type": "Consolation"
       }
     ],
     "Jeremy Latronica|Mason Biberstein": [
@@ -12207,7 +13696,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2020,
         "week": 14,
-        "scoreA": 121.0,
+        "scoreA": 121,
         "scoreB": 150.4,
         "type": "Playoffs"
       },
@@ -12222,7 +13711,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2022,
         "week": 12,
         "scoreA": 137.6,
-        "scoreB": 104.0,
+        "scoreB": 104,
         "type": "Regular Season"
       }
     ],
@@ -12247,6 +13736,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 80.3,
         "scoreB": 81.8,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 9,
+        "scoreA": 125.8,
+        "scoreB": 107.9,
+        "type": "Regular Season"
       }
     ],
     "Jeremy Latronica|Michael Albright": [
@@ -12286,7 +13782,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2019,
         "week": 15,
         "scoreA": 103.8,
-        "scoreB": 111.0,
+        "scoreB": 111,
         "type": "Playoffs"
       },
       {
@@ -12294,6 +13790,13 @@ export const DEFAULT_RECORD_BOOK = {
         "week": 3,
         "scoreA": 123.7,
         "scoreB": 74.5,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 10,
+        "scoreA": 175.5,
+        "scoreB": 92.8,
         "type": "Regular Season"
       }
     ],
@@ -12309,7 +13812,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2019,
         "week": 13,
         "scoreA": 94.7,
-        "scoreB": 111.0,
+        "scoreB": 111,
         "type": "Playoffs"
       },
       {
@@ -12323,7 +13826,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2021,
         "week": 15,
         "scoreA": 70.7,
-        "scoreB": 102.0,
+        "scoreB": 102,
         "type": "Playoffs"
       },
       {
@@ -12337,8 +13840,22 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2023,
         "week": 14,
         "scoreA": 109.2,
-        "scoreB": 140.0,
+        "scoreB": 140,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 16,
+        "scoreA": 157.4,
+        "scoreB": 127.1,
+        "type": "Consolation"
+      },
+      {
+        "year": 2024,
+        "week": 4,
+        "scoreA": 103,
+        "scoreB": 114.2,
+        "type": "Regular Season"
       }
     ],
     "Jeremy Latronica|Nash O'Fallon": [
@@ -12384,7 +13901,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2021,
         "week": 8,
-        "scoreA": 86.0,
+        "scoreA": 86,
         "scoreB": 134.9,
         "type": "Regular Season"
       },
@@ -12401,6 +13918,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 88.7,
         "scoreB": 145.4,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 2,
+        "scoreA": 99.5,
+        "scoreB": 87.2,
+        "type": "Regular Season"
       }
     ],
     "Jeremy Latronica|Ryan Stagg": [
@@ -12438,6 +13962,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 101.6,
         "scoreB": 155.9,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 6,
+        "scoreA": 119.1,
+        "scoreB": 119.4,
+        "type": "Regular Season"
       }
     ],
     "Jeremy Latronica|TJ Clark": [
@@ -12445,7 +13976,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2019,
         "week": 11,
         "scoreA": 97.9,
-        "scoreB": 155.0,
+        "scoreB": 155,
         "type": "Regular Season"
       },
       {
@@ -12489,7 +14020,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2021,
         "week": 15,
         "scoreA": 113.1,
-        "scoreB": 100.0,
+        "scoreB": 100,
         "type": "Playoffs"
       },
       {
@@ -12528,7 +14059,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2021,
         "week": 7,
         "scoreA": 100.5,
-        "scoreB": 92.0,
+        "scoreB": 92,
         "type": "Regular Season"
       },
       {
@@ -12536,6 +14067,13 @@ export const DEFAULT_RECORD_BOOK = {
         "week": 10,
         "scoreA": 112.2,
         "scoreB": 138.1,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 6,
+        "scoreA": 118.9,
+        "scoreB": 113.9,
         "type": "Regular Season"
       }
     ],
@@ -12567,13 +14105,13 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2020,
         "week": 7,
         "scoreA": 131.1,
-        "scoreB": 158.0,
+        "scoreB": 158,
         "type": "Regular Season"
       },
       {
         "year": 2022,
         "week": 17,
-        "scoreA": 112.0,
+        "scoreA": 112,
         "scoreB": 112.3,
         "type": "Playoffs"
       }
@@ -12606,6 +14144,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 81.8,
         "scoreB": 60.1,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 1,
+        "scoreA": 84.9,
+        "scoreB": 92.1,
+        "type": "Regular Season"
       }
     ],
     "Johnny Saliba|Mike McGrath": [
@@ -12619,7 +14164,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2021,
         "week": 12,
-        "scoreA": 111.0,
+        "scoreA": 111,
         "scoreB": 89.8,
         "type": "Regular Season"
       },
@@ -12643,6 +14188,27 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 123.2,
         "scoreB": 113.4,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 15,
+        "scoreA": 100.7,
+        "scoreB": 118.8,
+        "type": "Consolation"
+      },
+      {
+        "year": 2024,
+        "week": 12,
+        "scoreA": 106.8,
+        "scoreB": 108,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 7,
+        "scoreA": 80.6,
+        "scoreB": 112.2,
+        "type": "Regular Season"
       }
     ],
     "Johnny Saliba|Nash O'Fallon": [
@@ -12656,7 +14222,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2020,
         "week": 11,
-        "scoreA": 147.0,
+        "scoreA": 147,
         "scoreB": 137.3,
         "type": "Regular Season"
       },
@@ -12692,7 +14258,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2023,
         "week": 4,
         "scoreA": 77.3,
-        "scoreB": 82.0,
+        "scoreB": 82,
         "type": "Regular Season"
       },
       {
@@ -12713,8 +14279,15 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2023,
         "week": 16,
         "scoreA": 138.3,
-        "scoreB": 98.0,
+        "scoreB": 98,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 13,
+        "scoreA": 129.6,
+        "scoreB": 137.8,
+        "type": "Regular Season"
       }
     ],
     "Johnny Saliba|Nick Janusz": [
@@ -12744,14 +14317,14 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2019,
         "week": 10,
-        "scoreA": 119.0,
+        "scoreA": 119,
         "scoreB": 84.2,
         "type": "Regular Season"
       },
       {
         "year": 2019,
         "week": 15,
-        "scoreA": 125.0,
+        "scoreA": 125,
         "scoreB": 139.7,
         "type": "Playoffs"
       },
@@ -12773,7 +14346,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2022,
         "week": 15,
         "scoreA": 127.8,
-        "scoreB": 82.0,
+        "scoreB": 82,
         "type": "Playoffs"
       },
       {
@@ -12781,6 +14354,20 @@ export const DEFAULT_RECORD_BOOK = {
         "week": 3,
         "scoreA": 106.2,
         "scoreB": 115.2,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 14,
+        "scoreA": 145.9,
+        "scoreB": 98.1,
+        "type": "Consolation"
+      },
+      {
+        "year": 2024,
+        "week": 5,
+        "scoreA": 112.4,
+        "scoreB": 138.1,
         "type": "Regular Season"
       }
     ],
@@ -12803,7 +14390,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2021,
         "week": 6,
         "scoreA": 86.1,
-        "scoreB": 141.0,
+        "scoreB": 141,
         "type": "Regular Season"
       },
       {
@@ -12816,8 +14403,15 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2023,
         "week": 9,
-        "scoreA": 144.0,
+        "scoreA": 144,
         "scoreB": 119.2,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 11,
+        "scoreA": 158.4,
+        "scoreB": 122.7,
         "type": "Regular Season"
       }
     ],
@@ -12840,7 +14434,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2021,
         "week": 10,
         "scoreA": 58.2,
-        "scoreB": 102.0,
+        "scoreB": 102,
         "type": "Regular Season"
       },
       {
@@ -12864,6 +14458,13 @@ export const DEFAULT_RECORD_BOOK = {
         "week": 4,
         "scoreA": 98.6,
         "scoreB": 94.2,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 5,
+        "scoreA": 91.7,
+        "scoreB": 129.9,
         "type": "Regular Season"
       }
     ],
@@ -12904,6 +14505,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 151.7,
         "scoreB": 97.1,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 11,
+        "scoreA": 150,
+        "scoreB": 149.5,
+        "type": "Regular Season"
       }
     ],
     "Jordan Cook|Michael Coghlin": [
@@ -12924,8 +14532,22 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2022,
         "week": 3,
-        "scoreA": 149.0,
+        "scoreA": 149,
         "scoreB": 104.4,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 16,
+        "scoreA": 106.8,
+        "scoreB": 105.1,
+        "type": "Consolation"
+      },
+      {
+        "year": 2024,
+        "week": 1,
+        "scoreA": 128.8,
+        "scoreB": 76.6,
         "type": "Regular Season"
       }
     ],
@@ -13008,6 +14630,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 148.4,
         "scoreB": 129.1,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 13,
+        "scoreA": 169.4,
+        "scoreB": 120.3,
+        "type": "Regular Season"
       }
     ],
     "Jordan Cook|Nash O'Fallon": [
@@ -13015,7 +14644,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2020,
         "week": 6,
         "scoreA": 148.1,
-        "scoreB": 72.0,
+        "scoreB": 72,
         "type": "Regular Season"
       },
       {
@@ -13028,8 +14657,8 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2023,
         "week": 1,
-        "scoreA": 114.0,
-        "scoreB": 111.0,
+        "scoreA": 114,
+        "scoreB": 111,
         "type": "Regular Season"
       },
       {
@@ -13038,13 +14667,20 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 84.7,
         "scoreB": 113.1,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 8,
+        "scoreA": 115.7,
+        "scoreB": 135.6,
+        "type": "Regular Season"
       }
     ],
     "Jordan Cook|Nick Janusz": [
       {
         "year": 2022,
         "week": 7,
-        "scoreA": 121.0,
+        "scoreA": 121,
         "scoreB": 108.2,
         "type": "Regular Season"
       },
@@ -13061,6 +14697,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 90.8,
         "scoreB": 120.5,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 6,
+        "scoreA": 105.4,
+        "scoreB": 110.4,
+        "type": "Regular Season"
       }
     ],
     "Jordan Cook|Ross Wicklund": [
@@ -13135,7 +14778,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2019,
         "week": 15,
         "scoreA": 128.1,
-        "scoreB": 132.0,
+        "scoreB": 132,
         "type": "Playoffs"
       },
       {
@@ -13143,6 +14786,13 @@ export const DEFAULT_RECORD_BOOK = {
         "week": 11,
         "scoreA": 159.3,
         "scoreB": 154.9,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 9,
+        "scoreA": 89.6,
+        "scoreB": 100.2,
         "type": "Regular Season"
       }
     ],
@@ -13192,6 +14842,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 142.5,
         "scoreB": 142.2,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 4,
+        "scoreA": 152.8,
+        "scoreB": 130.6,
+        "type": "Regular Season"
       }
     ],
     "Mason Biberstein|Michael Coghlin": [
@@ -13229,13 +14886,20 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 142.5,
         "scoreB": 74.2,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 8,
+        "scoreA": 132.1,
+        "scoreB": 112.5,
+        "type": "Regular Season"
       }
     ],
     "Mason Biberstein|Michael Riedl": [
       {
         "year": 2019,
         "week": 16,
-        "scoreA": 132.0,
+        "scoreA": 132,
         "scoreB": 151.1,
         "type": "Playoffs"
       },
@@ -13291,6 +14955,20 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 124.2,
         "scoreB": 87.5,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 16,
+        "scoreA": 143.2,
+        "scoreB": 131.5,
+        "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 1,
+        "scoreA": 102.4,
+        "scoreB": 123.4,
+        "type": "Regular Season"
       }
     ],
     "Mason Biberstein|Nick Janusz": [
@@ -13304,8 +14982,8 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2021,
         "week": 16,
-        "scoreA": 122.0,
-        "scoreB": 108.0,
+        "scoreA": 122,
+        "scoreB": 108,
         "type": "Playoffs"
       },
       {
@@ -13318,8 +14996,15 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2023,
         "week": 10,
-        "scoreA": 121.0,
-        "scoreB": 103.0,
+        "scoreA": 121,
+        "scoreB": 103,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 11,
+        "scoreA": 160.3,
+        "scoreB": 124.5,
         "type": "Regular Season"
       }
     ],
@@ -13335,7 +15020,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2019,
         "week": 13,
         "scoreA": 74.7,
-        "scoreB": 113.0,
+        "scoreB": 113,
         "type": "Playoffs"
       }
     ],
@@ -13380,13 +15065,20 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 174.2,
         "scoreB": 148.2,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 6,
+        "scoreA": 120.9,
+        "scoreB": 72.4,
+        "type": "Regular Season"
       }
     ],
     "Matt Denning|Matt Pohlen": [
       {
         "year": 2019,
         "week": 6,
-        "scoreA": 96.0,
+        "scoreA": 96,
         "scoreB": 101.5,
         "type": "Regular Season"
       }
@@ -13432,7 +15124,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2020,
         "week": 6,
-        "scoreA": 86.0,
+        "scoreA": 86,
         "scoreB": 126.8,
         "type": "Regular Season"
       },
@@ -13447,7 +15139,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2023,
         "week": 8,
         "scoreA": 131.6,
-        "scoreB": 148.0,
+        "scoreB": 148,
         "type": "Regular Season"
       }
     ],
@@ -13471,6 +15163,13 @@ export const DEFAULT_RECORD_BOOK = {
         "week": 9,
         "scoreA": 67.2,
         "scoreB": 89.3,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 7,
+        "scoreA": 84.5,
+        "scoreB": 118.4,
         "type": "Regular Season"
       }
     ],
@@ -13502,6 +15201,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 140.5,
         "scoreB": 152.2,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 1,
+        "scoreA": 116.6,
+        "scoreB": 96.1,
+        "type": "Regular Season"
       }
     ],
     "Matt Denning|Nash O'Fallon": [
@@ -13555,7 +15261,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2019,
         "week": 2,
         "scoreA": 101.6,
-        "scoreB": 133.0,
+        "scoreB": 133,
         "type": "Regular Season"
       }
     ],
@@ -13573,14 +15279,35 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 109.2,
         "scoreB": 145.9,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 16,
+        "scoreA": 124.8,
+        "scoreB": 113,
+        "type": "Consolation"
+      },
+      {
+        "year": 2024,
+        "week": 12,
+        "scoreA": 101.2,
+        "scoreB": 142.4,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 11,
+        "scoreA": 92.3,
+        "scoreB": 103.1,
+        "type": "Regular Season"
       }
     ],
     "Matt Denning|Ryan Stagg": [
       {
         "year": 2020,
         "week": 7,
-        "scoreA": 126.0,
-        "scoreB": 88.0,
+        "scoreA": 126,
+        "scoreB": 88,
         "type": "Regular Season"
       },
       {
@@ -13594,7 +15321,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2022,
         "week": 9,
         "scoreA": 138.5,
-        "scoreB": 94.0,
+        "scoreB": 94,
         "type": "Regular Season"
       },
       {
@@ -13603,6 +15330,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 127.5,
         "scoreB": 121.4,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 5,
+        "scoreA": 98.9,
+        "scoreB": 107.6,
+        "type": "Regular Season"
       }
     ],
     "Matt Denning|Shayne Turner": [
@@ -13633,7 +15367,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2022,
         "week": 11,
         "scoreA": 81.9,
-        "scoreB": 104.0,
+        "scoreB": 104,
         "type": "Regular Season"
       },
       {
@@ -13657,7 +15391,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2019,
         "week": 5,
-        "scoreA": 136.0,
+        "scoreA": 136,
         "scoreB": 111.7,
         "type": "Regular Season"
       },
@@ -13736,6 +15470,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 101.3,
         "scoreB": 111.6,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 10,
+        "scoreA": 146.9,
+        "scoreB": 128.5,
+        "type": "Regular Season"
       }
     ],
     "Michael Albright|Michael Riedl": [
@@ -13756,15 +15497,15 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2021,
         "week": 16,
-        "scoreA": 117.0,
-        "scoreB": 124.0,
+        "scoreA": 117,
+        "scoreB": 124,
         "type": "Playoffs"
       },
       {
         "year": 2022,
         "week": 1,
         "scoreA": 120.3,
-        "scoreB": 116.0,
+        "scoreB": 116,
         "type": "Regular Season"
       },
       {
@@ -13805,6 +15546,27 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 132.1,
         "scoreB": 106.3,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 15,
+        "scoreA": 103.9,
+        "scoreB": 128,
+        "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 12,
+        "scoreA": 104,
+        "scoreB": 133.1,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 7,
+        "scoreA": 103.5,
+        "scoreB": 125.2,
+        "type": "Regular Season"
       }
     ],
     "Michael Albright|Nick Janusz": [
@@ -13832,7 +15594,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2022,
         "week": 13,
-        "scoreA": 77.0,
+        "scoreA": 77,
         "scoreB": 95.5,
         "type": "Regular Season"
       },
@@ -13849,6 +15611,20 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 114.1,
         "scoreB": 112.1,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 13,
+        "scoreA": 111.7,
+        "scoreB": 133.3,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 5,
+        "scoreA": 117.9,
+        "scoreB": 92.1,
+        "type": "Regular Season"
       }
     ],
     "Michael Albright|Ross Wicklund": [
@@ -13862,7 +15638,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2020,
         "week": 14,
-        "scoreA": 136.0,
+        "scoreA": 136,
         "scoreB": 119.3,
         "type": "Playoffs"
       },
@@ -13909,6 +15685,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 128.6,
         "scoreB": 131.5,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 17,
+        "scoreA": 148,
+        "scoreB": 118,
+        "type": "Playoffs"
       }
     ],
     "Michael Albright|TJ Clark": [
@@ -13946,6 +15729,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 175.1,
         "scoreB": 152.7,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 2,
+        "scoreA": 97.9,
+        "scoreB": 80.8,
+        "type": "Regular Season"
       }
     ],
     "Michael Coghlin|Michael Riedl": [
@@ -13978,6 +15768,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 149.2,
         "scoreB": 106.5,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 17,
+        "scoreA": 98.2,
+        "scoreB": 113.4,
+        "type": "Consolation"
       }
     ],
     "Michael Coghlin|Nash O'Fallon": [
@@ -14008,6 +15805,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 104.1,
         "scoreB": 147.8,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 9,
+        "scoreA": 143,
+        "scoreB": 86.5,
+        "type": "Regular Season"
       }
     ],
     "Michael Coghlin|Nick Janusz": [
@@ -14015,7 +15819,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2021,
         "week": 9,
         "scoreA": 93.5,
-        "scoreB": 55.0,
+        "scoreB": 55,
         "type": "Regular Season"
       },
       {
@@ -14030,6 +15834,20 @@ export const DEFAULT_RECORD_BOOK = {
         "week": 4,
         "scoreA": 134.7,
         "scoreB": 64.4,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 15,
+        "scoreA": 158,
+        "scoreB": 93.6,
+        "type": "Consolation"
+      },
+      {
+        "year": 2024,
+        "week": 7,
+        "scoreA": 147.9,
+        "scoreB": 105.8,
         "type": "Regular Season"
       }
     ],
@@ -14088,6 +15906,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 142.2,
         "scoreB": 155.3,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 4,
+        "scoreA": 118.6,
+        "scoreB": 97.2,
+        "type": "Regular Season"
       }
     ],
     "Michael Riedl|Mike McGrath": [
@@ -14115,7 +15940,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2021,
         "week": 14,
-        "scoreA": 88.0,
+        "scoreA": 88,
         "scoreB": 125.9,
         "type": "Playoffs"
       },
@@ -14124,6 +15949,13 @@ export const DEFAULT_RECORD_BOOK = {
         "week": 9,
         "scoreA": 80.3,
         "scoreB": 103.7,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 6,
+        "scoreA": 111.1,
+        "scoreB": 126.3,
         "type": "Regular Season"
       }
     ],
@@ -14147,14 +15979,14 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2020,
         "week": 2,
-        "scoreA": 155.0,
+        "scoreA": 155,
         "scoreB": 109.7,
         "type": "Regular Season"
       },
       {
         "year": 2023,
         "week": 1,
-        "scoreA": 157.0,
+        "scoreA": 157,
         "scoreB": 97.2,
         "type": "Regular Season"
       }
@@ -14164,13 +15996,13 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2019,
         "week": 3,
         "scoreA": 131.8,
-        "scoreB": 158.0,
+        "scoreB": 158,
         "type": "Regular Season"
       },
       {
         "year": 2020,
         "week": 11,
-        "scoreA": 130.0,
+        "scoreA": 130,
         "scoreB": 135.6,
         "type": "Regular Season"
       },
@@ -14178,7 +16010,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2021,
         "week": 10,
         "scoreA": 129.8,
-        "scoreB": 90.0,
+        "scoreB": 90,
         "type": "Regular Season"
       },
       {
@@ -14187,13 +16019,20 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 110.1,
         "scoreB": 107.3,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 8,
+        "scoreA": 123,
+        "scoreB": 109,
+        "type": "Regular Season"
       }
     ],
     "Michael Riedl|Ryan Stagg": [
       {
         "year": 2019,
         "week": 1,
-        "scoreA": 121.0,
+        "scoreA": 121,
         "scoreB": 110.7,
         "type": "Regular Season"
       },
@@ -14217,6 +16056,20 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 124.3,
         "scoreB": 127.9,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 16,
+        "scoreA": 125.6,
+        "scoreB": 138.7,
+        "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 2,
+        "scoreA": 150.3,
+        "scoreB": 115.8,
+        "type": "Regular Season"
       }
     ],
     "Michael Riedl|TJ Clark": [
@@ -14230,7 +16083,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2020,
         "week": 9,
-        "scoreA": 91.0,
+        "scoreA": 91,
         "scoreB": 172.2,
         "type": "Regular Season"
       },
@@ -14244,15 +16097,15 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2022,
         "week": 12,
-        "scoreA": 82.0,
-        "scoreB": 101.0,
+        "scoreA": 82,
+        "scoreB": 101,
         "type": "Regular Season"
       },
       {
         "year": 2023,
         "week": 3,
         "scoreA": 136.5,
-        "scoreB": 145.0,
+        "scoreB": 145,
         "type": "Regular Season"
       }
     ],
@@ -14277,7 +16130,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2020,
         "week": 10,
         "scoreA": 78.6,
-        "scoreB": 133.0,
+        "scoreB": 133,
         "type": "Regular Season"
       },
       {
@@ -14302,7 +16155,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2019,
         "week": 11,
         "scoreA": 86.8,
-        "scoreB": 142.0,
+        "scoreB": 142,
         "type": "Regular Season"
       },
       {
@@ -14332,6 +16185,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 116.9,
         "scoreB": 84.8,
         "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 10,
+        "scoreA": 139.1,
+        "scoreB": 90.4,
+        "type": "Regular Season"
       }
     ],
     "Mike McGrath|Ryan Stagg": [
@@ -14345,7 +16205,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2019,
         "week": 15,
-        "scoreA": 170.0,
+        "scoreA": 170,
         "scoreB": 145.4,
         "type": "Playoffs"
       },
@@ -14368,6 +16228,13 @@ export const DEFAULT_RECORD_BOOK = {
         "week": 3,
         "scoreA": 144.4,
         "scoreB": 133.9,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 8,
+        "scoreA": 105.8,
+        "scoreB": 147.1,
         "type": "Regular Season"
       }
     ],
@@ -14405,23 +16272,30 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2021,
         "week": 10,
-        "scoreA": 107.0,
+        "scoreA": 107,
         "scoreB": 97.3,
         "type": "Regular Season"
       },
       {
         "year": 2022,
         "week": 17,
-        "scoreA": 92.0,
+        "scoreA": 92,
         "scoreB": 103.2,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 2,
+        "scoreA": 109.8,
+        "scoreB": 105.8,
+        "type": "Regular Season"
       }
     ],
     "Nash O'Fallon|Ross Netzel": [
       {
         "year": 2019,
         "week": 11,
-        "scoreA": 117.0,
+        "scoreA": 117,
         "scoreB": 103.9,
         "type": "Regular Season"
       }
@@ -14446,7 +16320,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2020,
         "week": 5,
-        "scoreA": 168.0,
+        "scoreA": 168,
         "scoreB": 134.4,
         "type": "Regular Season"
       },
@@ -14460,7 +16334,7 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2023,
         "week": 5,
-        "scoreA": 94.0,
+        "scoreA": 94,
         "scoreB": 156.1,
         "type": "Regular Season"
       }
@@ -14502,6 +16376,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 75.9,
         "scoreB": 98.9,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 5,
+        "scoreA": 115.1,
+        "scoreB": 139,
+        "type": "Regular Season"
       }
     ],
     "Nick Janusz|Ross Wicklund": [
@@ -14531,8 +16412,15 @@ export const DEFAULT_RECORD_BOOK = {
       {
         "year": 2023,
         "week": 2,
-        "scoreA": 124.0,
+        "scoreA": 124,
         "scoreB": 120.9,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 3,
+        "scoreA": 167.6,
+        "scoreB": 113.9,
         "type": "Regular Season"
       }
     ],
@@ -14564,13 +16452,13 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2019,
         "week": 12,
         "scoreA": 153.5,
-        "scoreB": 104.0,
+        "scoreB": 104,
         "type": "Regular Season"
       },
       {
         "year": 2020,
         "week": 12,
-        "scoreA": 122.0,
+        "scoreA": 122,
         "scoreB": 124.7,
         "type": "Regular Season"
       },
@@ -14613,7 +16501,7 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2023,
         "week": 13,
         "scoreA": 88.6,
-        "scoreB": 163.0,
+        "scoreB": 163,
         "type": "Regular Season"
       },
       {
@@ -14622,6 +16510,20 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 114.5,
         "scoreB": 143.6,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 13,
+        "scoreA": 133,
+        "scoreB": 139.9,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 4,
+        "scoreA": 106.3,
+        "scoreB": 99.9,
+        "type": "Regular Season"
       }
     ],
     "Ross Wicklund|TJ Clark": [
@@ -14650,14 +16552,14 @@ export const DEFAULT_RECORD_BOOK = {
         "year": 2021,
         "week": 16,
         "scoreA": 104.8,
-        "scoreB": 90.0,
+        "scoreB": 90,
         "type": "Playoffs"
       },
       {
         "year": 2022,
         "week": 1,
         "scoreA": 142.7,
-        "scoreB": 109.0,
+        "scoreB": 109,
         "type": "Regular Season"
       },
       {
@@ -14666,6 +16568,13 @@ export const DEFAULT_RECORD_BOOK = {
         "scoreA": 84.3,
         "scoreB": 119.8,
         "type": "Playoffs"
+      },
+      {
+        "year": 2024,
+        "week": 17,
+        "scoreA": 79.1,
+        "scoreB": 158.2,
+        "type": "Consolation"
       }
     ],
     "Ryan Stagg|TJ Clark": [
@@ -14695,6 +16604,162 @@ export const DEFAULT_RECORD_BOOK = {
         "week": 10,
         "scoreA": 129.6,
         "scoreB": 77.2,
+        "type": "Regular Season"
+      }
+    ],
+    "Matt Denning|Zach Shepherd": [
+      {
+        "year": 2024,
+        "week": 17,
+        "scoreA": 97,
+        "scoreB": 130.9,
+        "type": "Consolation"
+      }
+    ],
+    "TJ Clark|Zach Shepherd": [
+      {
+        "year": 2024,
+        "week": 16,
+        "scoreA": 133.5,
+        "scoreB": 146.8,
+        "type": "Consolation"
+      },
+      {
+        "year": 2024,
+        "week": 10,
+        "scoreA": 112.4,
+        "scoreB": 109.1,
+        "type": "Regular Season"
+      }
+    ],
+    "Michael Coghlin|Zach Shepherd": [
+      {
+        "year": 2024,
+        "week": 14,
+        "scoreA": 134.7,
+        "scoreB": 130.6,
+        "type": "Consolation"
+      },
+      {
+        "year": 2024,
+        "week": 6,
+        "scoreA": 84.6,
+        "scoreB": 149.4,
+        "type": "Regular Season"
+      }
+    ],
+    "Jeremy Latronica|Zach Shepherd": [
+      {
+        "year": 2024,
+        "week": 13,
+        "scoreA": 121.7,
+        "scoreB": 89,
+        "type": "Regular Season"
+      }
+    ],
+    "Nick Janusz|Zach Shepherd": [
+      {
+        "year": 2024,
+        "week": 12,
+        "scoreA": 135.3,
+        "scoreB": 110.7,
+        "type": "Regular Season"
+      },
+      {
+        "year": 2024,
+        "week": 1,
+        "scoreA": 141.6,
+        "scoreB": 114.6,
+        "type": "Regular Season"
+      }
+    ],
+    "Donald Smith|Zach Shepherd": [
+      {
+        "year": 2024,
+        "week": 11,
+        "scoreA": 100.8,
+        "scoreB": 116.6,
+        "type": "Regular Season"
+      }
+    ],
+    "Chris Bernosky|Zach Shepherd": [
+      {
+        "year": 2024,
+        "week": 9,
+        "scoreA": 99.3,
+        "scoreB": 144.9,
+        "type": "Regular Season"
+      }
+    ],
+    "Michael Albright|Zach Shepherd": [
+      {
+        "year": 2024,
+        "week": 8,
+        "scoreA": 127.9,
+        "scoreB": 100.8,
+        "type": "Regular Season"
+      }
+    ],
+    "Jordan Cook|Zach Shepherd": [
+      {
+        "year": 2024,
+        "week": 7,
+        "scoreA": 141.2,
+        "scoreB": 113,
+        "type": "Regular Season"
+      }
+    ],
+    "Gavin Rudoll|Zach Shepherd": [
+      {
+        "year": 2024,
+        "week": 5,
+        "scoreA": 116.6,
+        "scoreB": 110.6,
+        "type": "Regular Season"
+      }
+    ],
+    "Grant Earwood|Zach Shepherd": [
+      {
+        "year": 2024,
+        "week": 4,
+        "scoreA": 83.9,
+        "scoreB": 139,
+        "type": "Regular Season"
+      }
+    ],
+    "Nash O'Fallon|Zach Shepherd": [
+      {
+        "year": 2024,
+        "week": 3,
+        "scoreA": 80.9,
+        "scoreB": 107.1,
+        "type": "Regular Season"
+      }
+    ],
+    "Mason Biberstein|Zach Shepherd": [
+      {
+        "year": 2024,
+        "week": 2,
+        "scoreA": 182.6,
+        "scoreB": 79.6,
+        "type": "Regular Season"
+      }
+    ],
+    "Greg MacDonald|Johnny Saliba": [
+      {
+        "year": 2024,
+        "week": 2,
+        "scoreA": 166.9,
+        "scoreB": 85.4,
+        "type": "Regular Season"
+      }
+    ],
+    "Chris Bernosky|Michael Albright": [
+      {
+        "year": 2024,
+        "week": 1,
+        "scoreA": 89.7,
+        "scoreB": 135.3,
         "type": "Regular Season"
       }
     ]
