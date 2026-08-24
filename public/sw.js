@@ -5,7 +5,7 @@
 //
 // Bump CACHE_VERSION whenever the shell assets change so old caches are purged.
 
-const CACHE_VERSION = "affl-v3";
+const CACHE_VERSION = "affl-v4";
 const SHELL = [
   "/",
   "/index.html",
@@ -13,7 +13,7 @@ const SHELL = [
   "/js/app.js",
   "/js/data.js",
   "/manifest.webmanifest",
-  "/assets/pike-crest.png",
+  "/assets/alphas-crest.png",
   "/assets/icon-192.png",
 ];
 
