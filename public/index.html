@@ -112,8 +112,21 @@
 <script>
   // Register the service worker (app shell + offline). Safe no-op if unsupported.
   if ("serviceWorker" in navigator) {
+    // Reload once when a new worker takes control, so an installed PWA that
+    // resumed from cache immediately runs the freshly-deployed assets.
+    let swReloaded = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (swReloaded) return;
+      swReloaded = true;
+      window.location.reload();
+    });
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("/sw.js").catch((err) => console.warn("SW registration failed", err));
+      // updateViaCache:"none" makes the browser always revalidate sw.js, and the
+      // update() call forces a check on every open so new deploys land promptly.
+      navigator.serviceWorker
+        .register("/sw.js", { updateViaCache: "none" })
+        .then((reg) => reg.update())
+        .catch((err) => console.warn("SW registration failed", err));
     });
   }
 </script>

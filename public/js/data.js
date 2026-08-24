@@ -86,6 +86,7 @@ export const PAST_CHAMPIONS = [
   { year: 2022, teamA: "Mason Biberstein", scoreA: "114.8", teamB: "Mike McGrath", scoreB: "103.1" },
   { year: 2021, teamA: "Alex Burtin", scoreA: "169.8", teamB: "Johnny Saliba", scoreB: "123.3" },
   { year: 2020, teamA: "Michael Coghlin", scoreA: "149.7", teamB: "Michael Albright", scoreB: "121.4" },
+  { year: 2019, teamA: "Ross Wicklund", scoreA: "143.0", teamB: "Jacob Johnson", scoreB: "130.0" },
 ];
 
 // Survivor League winners by year, shown as bubbles above the pick form on
