@@ -71,14 +71,14 @@ export const DRAFT_HOUR = 20; // 8:00 PM Central
 export const DRAFT_MINUTE = 0;
 
 // Past champions for the Home tab. 2019-2022 come from the league's Game Log;
-// 2024 (Mason Biberstein def. Greg MacDonald) and 2025 (Mike McGrath def. Jay
-// Turnipseed) were recovered from the spreadsheet's playoff bracket tabs (see
-// recordBookDefaults.js header). 2023's championship-game result isn't in the
-// source data yet - swap in the real winner/runner-up/score when handy.
+// 2023 (Chance Lucas def. Michael Riedl), 2024 (Mason Biberstein def. Greg
+// MacDonald) and 2025 (Mike McGrath def. Jay Turnipseed) were recovered from
+// the spreadsheet's playoff "Final Standings" bracket tabs, with champion-game
+// scores from the week-17 Game Log (see recordBookDefaults.js header).
 export const PAST_CHAMPIONS = [
   { year: 2025, teamA: "Mike McGrath", scoreA: "120.3", teamB: "Jay Turnipseed", scoreB: "78.7" },
   { year: 2024, teamA: "Mason Biberstein", scoreA: "169.9", teamB: "Greg MacDonald", scoreB: "126.1" },
-  { year: 2023, teamA: "Champion TBD", scoreA: "–", teamB: "Runner-Up TBD", scoreB: "–" },
+  { year: 2023, teamA: "Chance Lucas", scoreA: "132.6", teamB: "Michael Riedl", scoreB: "101.2" },
   { year: 2022, teamA: "Mason Biberstein", scoreA: "114.8", teamB: "Mike McGrath", scoreB: "103.1" },
   { year: 2021, teamA: "Alex Burtin", scoreA: "169.8", teamB: "Johnny Saliba", scoreB: "123.3" },
   { year: 2020, teamA: "Michael Coghlin", scoreA: "149.7", teamB: "Michael Albright", scoreB: "121.4" },

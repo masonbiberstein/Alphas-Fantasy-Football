@@ -3,20 +3,20 @@
 // directly from raw per-game scores - wins/losses/points/margins/H2H are
 // exact; end-of-year standings for 2019-2022 come from the sheet's own
 // explicit finish markers (2021's came from its placement-bracket seeding,
-// since that year's sheet recorded it differently). 2023's final standings
-// weren't recoverable from the source data (no finish/seed markers that
-// year), so that row is left as a placeholder for the commissioner to fill
-// in. Team names and Draft Spot Stats aren't in the Game Log at all, so
-// those are also left blank/empty for the commissioner to add over time.
+// since that year's sheet recorded it differently). Team names and Draft Spot
+// Stats aren't in the Game Log at all, so those are left blank/empty for the
+// commissioner to add over time.
 //
-// 2024 & 2025 end-of-year standings (endOfYearStandings + PAST_CHAMPIONS)
+// 2023, 2024 & 2025 end-of-year standings (endOfYearStandings + PAST_CHAMPIONS)
 // were recovered Aug 2026 from the spreadsheet's playoff Winner's/Loser's
 // "Final Standings" bracket tabs (which DO carry finishes, unlike the Game
-// Log). Only the finish order + champion-game score are filled for those two
-// years - full-season per-game W/L/points for 2024-25 aren't in the sheet
-// (only weeks 12-17 of scores were kept), so the reconciled per-owner
-// aggregate tables (teamInquiry / allTimeStats W-L-PF / weeklyAverages / H2H)
-// still cover 2019-2023 only. 2023's champion remains TBD.
+// Log) - champion-game scores come from the week-17 Game Log rows. Only the
+// finish order + champion-game score are filled for those years; full-season
+// per-game W/L/points for 2024-25 aren't in the sheet (only weeks 12-17 of
+// scores were kept), so the reconciled per-owner aggregate tables (teamInquiry
+// / allTimeStats W-L-PF / weeklyAverages / H2H) still cover 2019-2023 only.
+// The 2023/2024/2025 Survivor pools aren't recorded in the sheet, so those
+// SURVIVOR_HISTORY winners stay TBD.
 //
 // Championship counts in allTimeStats are hand-confirmed as of Aug 2026:
 // Mason Biberstein = 2 (2022, 2024), Mike McGrath = 1 (2025), Chance Lucas
@@ -456,10 +456,10 @@ export const DEFAULT_RECORD_BOOK = {
     },
     {
       "year": 2023,
-      "champion": "TBD (not in source data)",
-      "runnerUp": "TBD",
-      "third": "TBD",
-      "last": "TBD"
+      "champion": "Chance Lucas",
+      "runnerUp": "Michael Riedl",
+      "third": "Mason Biberstein",
+      "last": "Alex Hines"
     },
     {
       "year": 2022,
