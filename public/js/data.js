@@ -60,6 +60,7 @@ export const SLEEPER_OWNER_MAP_SEED = {
   "1133900547272364032": "Chris Bernosky",    // cbernosky / "Bernies Bitches" (confirmed by Jacob)
   "1340391905896185856": "Gavin Rudoll",      // QuantumCock / team "Gavin Rudoll"
   "611627220070412288":  "Zach Shepherd",     // zachshep / team "Zach Shepherd"
+  "1397636022359068672": "Michael Riedl",     // DirtyMikesSoupKitchn (confirmed by Jacob)
 };
 
 // Per-roster owner overrides, keyed by "leagueId:rosterId" (roster_id is only
@@ -74,6 +75,10 @@ export const SLEEPER_OWNER_MAP_SEED = {
 // seeded map and auto-matching.
 export const SLEEPER_ROSTER_OWNER_OVERRIDE = {
   "1397279846953959424:1": "Grant Earwood", // NFC "TeamEarwood" -> Grant, not Alex Burtin
+  // The last NFC spot (roster 12) is unclaimed on Sleeper - nobody has joined it
+  // yet - but it belongs to Matt Denning, so label it as his until he claims the
+  // roster (at which point this override keeps naming him correctly regardless).
+  "1397279846953959424:12": "Matt Denning",
 };
 
 // Survivor League runs on a computed schedule instead of anything the
