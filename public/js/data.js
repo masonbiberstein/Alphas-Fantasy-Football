@@ -56,6 +56,10 @@ export const SLEEPER_OWNER_MAP_SEED = {
   "1397366109161680896": "Donald Smith",      // d562s341 / team "DSmith"
   "740331958546157568":  "Jeremy Latronica", // jlfantasy (confirmed by Jacob)
   "1397332410026201089": "Johnny Saliba",     // ChiTony3 (confirmed by Jacob)
+  // Added as more managers joined / re-teamed pre-draft:
+  "1133900547272364032": "Chris Bernosky",    // cbernosky / "Bernies Bitches" (confirmed by Jacob)
+  "1340391905896185856": "Gavin Rudoll",      // QuantumCock / team "Gavin Rudoll"
+  "611627220070412288":  "Zach Shepherd",     // zachshep / team "Zach Shepherd"
 };
 
 // Survivor League runs on a computed schedule instead of anything the
