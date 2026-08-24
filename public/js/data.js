@@ -62,6 +62,20 @@ export const SLEEPER_OWNER_MAP_SEED = {
   "611627220070412288":  "Zach Shepherd",     // zachshep / team "Zach Shepherd"
 };
 
+// Per-roster owner overrides, keyed by "leagueId:rosterId" (roster_id is only
+// unique WITHIN a league, so the league id is part of the key). This exists for
+// the case the owner_id map can't express: one Sleeper account holding two
+// different teams. Alex Burtin's account (1396935400253042688) is the primary
+// on the NFC "TeamEarwood" roster, but that team is really Grant Earwood's
+// (Alex co-manages; Grant's own gearwood account holds no roster). Without this,
+// Alex would resolve onto both his own AFC team AND the NFC one, showing up
+// twice. The override wins over the owner_id map so the NFC team shows as Grant
+// Earwood and Alex only appears on his AFC team. Takes precedence over both the
+// seeded map and auto-matching.
+export const SLEEPER_ROSTER_OWNER_OVERRIDE = {
+  "1397279846953959424:1": "Grant Earwood", // NFC "TeamEarwood" -> Grant, not Alex Burtin
+};
+
 // Survivor League runs on a computed schedule instead of anything the
 // commissioner has to set up in the app - Week 1's Sunday is the only thing
 // that needs touching, once a year, right here in the code.

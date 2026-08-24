@@ -17,7 +17,12 @@
 
 import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 import { db } from "./firebase-init.js";
-import { SLEEPER_LEAGUES, SLEEPER_OWNER_MAP_SEED, DEFAULT_TEAMS } from "./data.js";
+import {
+  SLEEPER_LEAGUES,
+  SLEEPER_OWNER_MAP_SEED,
+  SLEEPER_ROSTER_OWNER_OVERRIDE,
+  DEFAULT_TEAMS,
+} from "./data.js";
 
 const API = "https://api.sleeper.app/v1";
 const CDN_AVATAR = "https://sleepercdn.com/avatars/thumbs";
@@ -188,6 +193,11 @@ export async function getAllTeams() {
   ]);
   const teams = snaps.flatMap((s) => s.teams);
   for (const t of teams) {
+    // A per-roster override (keyed by leagueId:rosterId) wins over everything -
+    // it exists for co-managed teams where one Sleeper account holds two rosters
+    // and the owner_id map alone would put the same person on both (Grant
+    // Earwood's NFC team, primaried by Alex Burtin's account).
+    const override = SLEEPER_ROSTER_OWNER_OVERRIDE[`${t.leagueId}:${t.rosterId}`] || null;
     const mapped = t.ownerId ? ownerMap[t.ownerId] || null : null;
     // Fall back to a high-confidence auto-match so a new joiner links to their
     // history immediately, before the commissioner touches anything. Try both the
@@ -195,11 +205,11 @@ export async function getAllTeams() {
     // but a recognizable team name, and vice versa (e.g. handle "TheBigNashtys"
     // with team name "NashOFallon" - either one resolves to Nash O'Fallon).
     const auto =
-      !mapped && t.ownerId
+      !override && !mapped && t.ownerId
         ? autoMatchOwnerByTeamName(t.teamName) || autoMatchOwnerByTeamName(t.displayName)
         : null;
-    t.canonicalOwner = mapped || auto || null;
-    t.autoMapped = !mapped && !!auto; // true = inferred, not commissioner-confirmed
+    t.canonicalOwner = override || mapped || auto || null;
+    t.autoMapped = !override && !mapped && !!auto; // true = inferred, not commissioner-confirmed
     // What we actually show as the "owner" label: the mapped/auto real name if
     // we have it, else the Sleeper team name, else a placeholder.
     t.ownerLabel = t.canonicalOwner || t.teamName || "Open roster";
@@ -250,7 +260,8 @@ export async function getWeekScores(week) {
       const rosterMeta = new Map(
         (rosters || []).map((r) => {
           const u = usersById.get(r.owner_id);
-          const canonical = r.owner_id ? ownerMap[r.owner_id] : null;
+          const override = SLEEPER_ROSTER_OWNER_OVERRIDE[`${cfg.leagueId}:${r.roster_id}`] || null;
+          const canonical = override || (r.owner_id ? ownerMap[r.owner_id] : null);
           return [
             r.roster_id,
             {
