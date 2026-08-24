@@ -1,7 +1,11 @@
-import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
-import { db } from "../firebase-init.js";
-import { DRAFT_DATE, DRAFT_HOUR, DRAFT_MINUTE, PAST_CHAMPIONS, DEFAULT_TEAMS } from "../data.js";
+// Home - the league landing page. Draft countdown, a live standings snapshot
+// and this week's scoreboard (both from Sleeper), and the Past Champions wall.
+// Standings and scores used to be typed in by the commissioner; they're now
+// pulled live, so this page needs no weekly upkeep during the season.
+
+import { DRAFT_DATE, DRAFT_HOUR, DRAFT_MINUTE, PAST_CHAMPIONS } from "../data.js";
 import { chicagoTimeToUTC } from "../timezone.js";
+import { getStandings, getWeekScores, getNflState } from "../sleeper.js";
 
 function draftCountdownHtml() {
   const draftAt = chicagoTimeToUTC(DRAFT_DATE, DRAFT_HOUR, DRAFT_MINUTE);
@@ -19,7 +23,14 @@ function draftCountdownHtml() {
   });
 
   const big = daysRemaining > 0 ? daysRemaining : daysRemaining === 0 ? "It's" : "Drafted";
-  const label = daysRemaining > 1 ? "Days Until the Draft" : daysRemaining === 1 ? "Day Until the Draft" : daysRemaining === 0 ? "Draft Day" : "Draft Has Passed";
+  const label =
+    daysRemaining > 1
+      ? "Days Until the Draft"
+      : daysRemaining === 1
+      ? "Day Until the Draft"
+      : daysRemaining === 0
+      ? "Draft Day"
+      : "Draft Has Passed";
 
   return `
     <div class="draft-countdown">
@@ -51,89 +62,78 @@ function championCardHtml(c) {
   `;
 }
 
-function winCount(record) {
-  const m = /^(\d+)\s*-\s*(\d+)/.exec(String(record || "").trim());
-  return m ? Number(m[1]) : -1;
+function recordStr(t) {
+  return t.ties ? `${t.wins}-${t.losses}-${t.ties}` : `${t.wins}-${t.losses}`;
 }
 
-function standingsHtml(teams) {
-  const divisionsFor = (conf) =>
-    [...new Set(teams.filter((t) => t.conference === conf).map((t) => t.division))].sort();
-  const orderedDivisions = [...divisionsFor("AFC"), ...divisionsFor("NFC")];
-
-  const boxesHtml = orderedDivisions
-    .map((div) => {
-      const conf = teams.find((t) => t.division === div)?.conference || "AFC";
-      const rows = teams
-        .filter((t) => t.division === div)
-        .sort((a, b) => winCount(b.record) - winCount(a.record))
+// Compact standings snapshot: one mini-card per division, owner + record only.
+function standingsSnapshotHtml(groups) {
+  const boxes = groups
+    .map((g) => {
+      const rows = g.teams
         .map(
           (t) => `
-          <li>
-            <span class="standings-name">${t.owner}</span>
-            <span class="standings-record">${t.record || "&mdash;"}</span>
-          </li>
-        `
+          <li class="${t.ownerId ? "" : "standings-open"}">
+            <span class="standings-name">${t.ownerLabel}</span>
+            <span class="standings-record">${recordStr(t)}</span>
+          </li>`
         )
         .join("");
       return `
-        <div class="division-box conf-${conf.toLowerCase()}">
-          <h3>${div}</h3>
+        <div class="division-box conf-${g.conference.toLowerCase()}">
+          <h3>${g.division}</h3>
           <ul class="standings-list">${rows}</ul>
-        </div>
-      `;
+        </div>`;
     })
     .join("");
-
-  return `<div class="season-grid">${boxesHtml}</div>`;
+  return `<div class="season-grid">${boxes}</div>`;
 }
 
-function scoresTableHtml(weekScores) {
-  if (!weekScores || !weekScores.games || !weekScores.games.length) {
-    return `<p class="page-lede" style="margin-top:14px;">No scores posted yet this week.</p>`;
+function scoreboardHtml(games, week) {
+  if (!games || !games.length) {
+    return `<p class="page-lede" style="margin-top:10px;">No games this week yet &mdash; the scoreboard fills in live once the season kicks off.</p>`;
   }
-
-  const rowsHtml = weekScores.games
-    .filter((g) => g.ownerA || g.ownerB)
+  const rows = games
     .map((g) => {
-      const scoreA = g.scoreA === "" || g.scoreA === undefined ? null : Number(g.scoreA);
-      const scoreB = g.scoreB === "" || g.scoreB === undefined ? null : Number(g.scoreB);
-      const hasScores = scoreA !== null && scoreB !== null && !Number.isNaN(scoreA) && !Number.isNaN(scoreB);
-      const aWins = hasScores && scoreA > scoreB;
-      const bWins = hasScores && scoreB > scoreA;
+      const has = g.scoreA !== null && g.scoreB !== null;
+      const aWins = has && g.scoreA > g.scoreB;
+      const bWins = has && g.scoreB > g.scoreA;
       return `
         <tr>
-          <td class="score-cell ${aWins ? "score-win" : hasScores ? "score-loss" : ""}">
-            <span class="score-owner">${g.ownerA || "TBD"}</span>
-            <span class="score-value">${g.scoreA ?? ""}</span>
+          <td class="score-cell ${aWins ? "score-win" : has ? "score-loss" : ""}">
+            <span class="score-owner">${g.ownerA}</span>
+            <span class="score-value">${has ? g.scoreA.toFixed(1) : ""}</span>
           </td>
-          <td class="score-cell ${bWins ? "score-win" : hasScores ? "score-loss" : ""}">
-            <span class="score-owner">${g.ownerB || "TBD"}</span>
-            <span class="score-value">${g.scoreB ?? ""}</span>
+          <td class="score-cell ${bWins ? "score-win" : has ? "score-loss" : ""}">
+            <span class="score-owner">${g.ownerB}</span>
+            <span class="score-value">${has ? g.scoreB.toFixed(1) : ""}</span>
           </td>
-        </tr>
-      `;
+        </tr>`;
     })
     .join("");
-
   return `
     <table class="scores-table">
       <thead><tr><th>Team</th><th>Team</th></tr></thead>
-      <tbody>${rowsHtml}</tbody>
-    </table>
-  `;
+      <tbody>${rows}</tbody>
+    </table>`;
 }
 
 export async function renderHome() {
-  let teams = DEFAULT_TEAMS;
-  let weekScores = null;
+  let groups = [];
+  let games = [];
+  let week = 1;
   try {
-    const teamsSnap = await getDoc(doc(db, "publicConfig", "teams"));
-    if (teamsSnap.exists() && teamsSnap.data().teams && teamsSnap.data().teams.length) {
-      teams = teamsSnap.data().teams;
-    }
-    const scoresSnap = await getDoc(doc(db, "publicConfig", "weekScores"));
-    if (scoresSnap.exists()) weekScores = scoresSnap.data();
+    const state = await getNflState();
+    week = state.display_week || state.week || 1;
+    // No matchups exist before the regular season, so don't even ask.
+    const [g, sc] = await Promise.all([
+      getStandings(),
+      state.season_type === "regular" || state.season_type === "post"
+        ? getWeekScores(week)
+        : Promise.resolve([]),
+    ]);
+    groups = g;
+    games = sc;
   } catch (err) {
     console.error(err);
   }
@@ -146,10 +146,11 @@ export async function renderHome() {
 
     ${draftCountdownHtml()}
 
-    <h2>Current Season Record</h2>
-    ${standingsHtml(teams)}
-    <h3 class="scores-heading">Week ${weekScores?.week || 1} Scores</h3>
-    ${scoresTableHtml(weekScores)}
+    <h2>Current Season Standings</h2>
+    ${groups.length ? standingsSnapshotHtml(groups) : `<p class="page-lede">Standings will appear here once the leagues are live on Sleeper.</p>`}
+
+    <h3 class="scores-heading">Week ${week} Scoreboard</h3>
+    ${scoreboardHtml(games, week)}
 
     <h2>Past Champions</h2>
     <div class="champions-grid">${championsHtml}</div>

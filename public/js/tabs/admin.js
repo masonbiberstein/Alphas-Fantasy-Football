@@ -9,9 +9,13 @@ import {
   getDoc,
   collection,
   getDocs,
+  writeBatch,
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 import { db, auth, ADMIN_EMAIL } from "../firebase-init.js";
-import { DEFAULT_TEAMS } from "../data.js";
+import { DEFAULT_TEAMS, SURVIVOR_SEASON_START_SUNDAY } from "../data.js";
+import { DEFAULT_RECORD_BOOK } from "../recordBookDefaults.js";
+import { getAllSleeperUsers, loadOwnerMap, saveOwnerMap, suggestOwner } from "../sleeper.js";
+import { getNflWeekResults } from "../nfl.js";
 import { resolveBracket, allSeedSlots, seedLabel, placeLabel, placeOffset, BRACKET_WEEKS } from "../bracketEngine.js";
 
 function slugify(name) {
@@ -93,8 +97,19 @@ async function renderAdminPanel(user) {
     </div>
 
     <div class="panel admin-section">
-      <h2 style="margin-top:0;border:none;color:var(--garnet);">2. Record a Survivor Result</h2>
-      <p>After games finish, mark each pick win/loss. A loss eliminates that person for the season.</p>
+      <h2 style="margin-top:0;border:none;color:var(--garnet);">2. Sleeper Member Mapping</h2>
+      <p>Links each Sleeper account to the real league member so their live team ties back to their Record Book history. Seeded automatically where the handle or team name was an obvious match &mdash; confirm or correct the rest as people join. Pick an existing name or type a new one.</p>
+      <div id="sleeper-map-editor"><div class="loading">Loading Sleeper members...</div></div>
+    </div>
+
+    <div class="panel admin-section">
+      <h2 style="margin-top:0;border:none;color:var(--garnet);">3. Record a Survivor Result</h2>
+      <p>After games finish, auto-grade the whole week straight from real NFL scores &mdash; or set a single result by hand below. A loss eliminates that person for the season.</p>
+
+      <h3 class="ag-subhead">Auto-grade from NFL results</h3>
+      <div id="survivor-autograde"></div>
+
+      <h3 class="ag-subhead" style="margin-top:24px;">Set one result manually</h3>
       <div class="admin-grid">
         <label>Week <input id="res-week" type="number" min="1" /></label>
         <label>Participant name <input id="res-name" placeholder="as entered when they picked" /></label>
@@ -109,12 +124,6 @@ async function renderAdminPanel(user) {
       </div>
       <p><button class="btn" id="btn-save-result">Save Result</button></p>
       <div class="form-msg" id="msg-result"></div>
-    </div>
-
-    <div class="panel admin-section">
-      <h2 style="margin-top:0;border:none;color:var(--garnet);">3. Weekly Scores</h2>
-      <p>Set the current week and enter each matchup's score. This powers the "Current Season Record" scores table on the Home tab.</p>
-      <div id="scores-editor"></div>
     </div>
 
     <div class="panel admin-section">
@@ -157,7 +166,6 @@ async function renderAdminPanel(user) {
         owner: row.querySelector(".t-owner").value.trim(),
         conference: row.querySelector(".t-conf").value,
         division: row.querySelector(".t-div").value.trim(),
-        record: row.querySelector(".t-record").value.trim(),
       }));
       if (newTeams.some((t) => !t.name || !t.owner || !t.division)) {
         throw new Error("Every team needs a name, owner, and division.");
@@ -197,92 +205,270 @@ async function renderAdminPanel(user) {
   });
 
   mountPaymentEditor(teams);
-  mountScoresEditor(teams);
+  mountSleeperMapEditor();
+  mountSurvivorAutoGrade();
 }
 
-async function mountScoresEditor(teams) {
-  const container = document.getElementById("scores-editor");
-  const owners = [...new Set(teams.map((t) => t.owner))].sort((a, b) => a.localeCompare(b));
-  const snap = await getDoc(doc(db, "publicConfig", "weekScores"));
-  const data = snap.exists() ? snap.data() : { week: 1, games: [] };
-  const state = { week: data.week || 1, games: (data.games && data.games.length ? data.games : [blankGame()]) };
+// Auto-grade the Survivor pool for a week from real NFL results (ESPN). Runs
+// entirely client-side while the commissioner is signed in: fetch results, read
+// that week's picks, compute win/loss/tie per person, preview, then write.
+async function mountSurvivorAutoGrade() {
+  const container = document.getElementById("survivor-autograde");
+  const seasonYear = Number(SURVIVOR_SEASON_START_SUNDAY.slice(0, 4));
 
-  function blankGame() {
-    return { ownerA: "", scoreA: "", ownerB: "", scoreB: "" };
-  }
+  container.innerHTML = `
+    <div class="admin-grid" style="align-items:end;max-width:520px;">
+      <label>NFL Week <input id="ag-week" type="number" min="1" max="18" placeholder="e.g. 1" /></label>
+      <label>&nbsp;<button class="btn secondary" id="ag-fetch" type="button">Fetch results &amp; preview</button></label>
+    </div>
+    <div id="ag-preview"></div>
+  `;
 
-  function ownerOptions(selected) {
-    return `<option value="">Select...</option>${owners
-      .map((o) => `<option value="${o}" ${o === selected ? "selected" : ""}>${o}</option>`)
-      .join("")}`;
-  }
+  let state = null; // { week, graded: [...] }
 
-  function draw() {
-    const gamesHtml = state.games
-      .map(
-        (g, i) => `
-        <div class="admin-grid" style="margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #eee;">
-          <label>Team A
-            <select data-idx="${i}" data-field="ownerA">${ownerOptions(g.ownerA)}</select>
-          </label>
-          <label>Score A <input data-idx="${i}" data-field="scoreA" value="${g.scoreA ?? ""}" /></label>
-          <label>Team B
-            <select data-idx="${i}" data-field="ownerB">${ownerOptions(g.ownerB)}</select>
-          </label>
-          <label>Score B <input data-idx="${i}" data-field="scoreB" value="${g.scoreB ?? ""}" /></label>
-          <label>&nbsp;<button type="button" class="btn secondary remove-game" data-idx="${i}" style="padding:6px 10px;">Remove</button></label>
-        </div>
-      `
-      )
-      .join("");
+  document.getElementById("ag-fetch").addEventListener("click", async () => {
+    const preview = document.getElementById("ag-preview");
+    const week = Number(document.getElementById("ag-week").value);
+    if (!week) {
+      preview.innerHTML = `<p class="form-msg error">Enter an NFL week number.</p>`;
+      return;
+    }
+    preview.innerHTML = `<div class="loading">Fetching Week ${week} picks and NFL scores...</div>`;
+    try {
+      const [results, picksSnap, statusSnap] = await Promise.all([
+        getNflWeekResults(seasonYear, week),
+        getDocs(collection(db, "survivorPicks", String(week), "entries")),
+        getDocs(collection(db, "survivorStatus")),
+      ]);
+      const statusBySlug = new Map(statusSnap.docs.map((d) => [d.id, d.data()]));
+      const picks = picksSnap.docs.map((d) => ({ slug: d.id, ...d.data() }));
 
-    container.innerHTML = `
-      <label style="display:block;max-width:160px;margin-bottom:12px;">Week <input id="scores-week" type="number" min="1" value="${state.week}" /></label>
-      ${gamesHtml}
-      <p>
-        <button type="button" class="btn secondary" id="btn-add-game">+ Add Matchup</button>
-        <button type="button" class="btn" id="btn-save-scores">Save Scores</button>
-      </p>
-      <div class="form-msg" id="msg-scores"></div>
-    `;
-
-    document.getElementById("scores-week").addEventListener("input", (e) => {
-      state.week = Number(e.target.value) || 1;
-    });
-    container.querySelectorAll("select[data-field], input[data-field]").forEach((el) => {
-      el.addEventListener("input", () => {
-        state.games[Number(el.dataset.idx)][el.dataset.field] = el.value;
-      });
-      el.addEventListener("change", () => {
-        state.games[Number(el.dataset.idx)][el.dataset.field] = el.value;
-      });
-    });
-    container.querySelectorAll(".remove-game").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.games.splice(Number(btn.dataset.idx), 1);
-        draw();
-      });
-    });
-    document.getElementById("btn-add-game").addEventListener("click", () => {
-      state.games.push(blankGame());
-      draw();
-    });
-    document.getElementById("btn-save-scores").addEventListener("click", async () => {
-      const msg = document.getElementById("msg-scores");
-      msg.textContent = "Saving...";
-      msg.className = "form-msg";
-      try {
-        await setDoc(doc(db, "publicConfig", "weekScores"), { week: state.week, games: state.games });
-        msg.textContent = "Scores saved.";
-        msg.className = "form-msg success";
-      } catch (err) {
-        msg.textContent = err.message;
-        msg.className = "form-msg error";
+      if (!picks.length) {
+        preview.innerHTML = `<p class="page-lede" style="margin:0;">No picks submitted for Week ${week} yet.</p>`;
+        state = null;
+        return;
       }
-    });
+
+      const graded = picks
+        .map((p) => {
+          const prior = statusBySlug.get(p.slug);
+          const alreadyOut = prior && prior.eliminated && prior.eliminatedWeek && prior.eliminatedWeek < week;
+          const game = p.teamId ? results.get(p.teamId) : null;
+          let computed = "pending";
+          let note = "";
+          if (alreadyOut) {
+            computed = "skip";
+            note = `already out (Wk ${prior.eliminatedWeek})`;
+          } else if (!game) {
+            computed = "pending";
+            note = "bye / no game found";
+          } else if (!game.completed) {
+            computed = "pending";
+            note = "not final yet";
+          } else {
+            computed = game.result;
+            note = `${p.teamName} ${game.score}–${game.oppScore} vs ${game.opponentId.toUpperCase()}`;
+          }
+          return { ...p, computed, note };
+        })
+        .sort((a, b) => (a.participantName || "").localeCompare(b.participantName || ""));
+
+      state = { week, graded };
+
+      const decideable = graded.filter((g) => g.computed === "win" || g.computed === "loss" || g.computed === "tie");
+      const losses = graded.filter((g) => g.computed === "loss").length;
+
+      const rows = graded
+        .map(
+          (g) => `
+          <tr>
+            <td>${g.participantName || g.slug}</td>
+            <td>${g.teamName || "&mdash;"}</td>
+            <td><span class="ag-result ag-${g.computed}">${g.computed}</span></td>
+            <td class="ag-note">${g.note}</td>
+          </tr>`
+        )
+        .join("");
+
+      preview.innerHTML = `
+        <table class="simple ag-table">
+          <thead><tr><th>Name</th><th>Pick</th><th>Result</th><th>Detail</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <p class="ag-summary">${decideable.length} result${decideable.length === 1 ? "" : "s"} ready to apply${
+        losses ? ` &middot; <strong style="color:var(--red);">${losses} eliminated</strong>` : ""
+      }. Picks still pending (bye or game not final) are left untouched.</p>
+        <p><button class="btn" id="ag-apply" ${decideable.length ? "" : "disabled"}>Apply ${decideable.length} grade${
+        decideable.length === 1 ? "" : "s"
+      }</button></p>
+        <div class="form-msg" id="ag-msg"></div>
+      `;
+
+      const applyBtn = document.getElementById("ag-apply");
+      if (applyBtn) applyBtn.addEventListener("click", () => applyGrades());
+    } catch (err) {
+      preview.innerHTML = `<p class="form-msg error">Couldn't grade: ${err.message}</p>`;
+      state = null;
+    }
+  });
+
+  async function applyGrades() {
+    if (!state) return;
+    const msg = document.getElementById("ag-msg");
+    msg.textContent = "Applying...";
+    msg.className = "form-msg";
+    try {
+      const { week, graded } = state;
+      const batch = writeBatch(db);
+      let applied = 0;
+      for (const g of graded) {
+        if (!["win", "loss", "tie"].includes(g.computed)) continue;
+        batch.set(
+          doc(db, "survivorPicks", String(week), "entries", g.slug),
+          { result: g.computed },
+          { merge: true }
+        );
+        if (g.computed === "loss") {
+          batch.set(
+            doc(db, "survivorStatus", g.slug),
+            { displayName: g.participantName, eliminated: true, eliminatedWeek: week },
+            { merge: true }
+          );
+        } else {
+          batch.set(
+            doc(db, "survivorStatus", g.slug),
+            { displayName: g.participantName, eliminated: false, eliminatedWeek: null },
+            { merge: true }
+          );
+        }
+        applied++;
+      }
+      await batch.commit();
+      msg.textContent = `Applied ${applied} result${applied === 1 ? "" : "s"} for Week ${week}. The Survivor board updates on next load.`;
+      msg.className = "form-msg success";
+    } catch (err) {
+      msg.textContent =
+        err.code === "permission-denied"
+          ? "Only the commissioner can apply results (are you still signed in?)."
+          : err.message;
+      msg.className = "form-msg error";
+    }
+  }
+}
+
+// Union of everyone who could be a canonical owner: the current roster plus
+// every name that appears anywhere in the historical Record Book. Powers the
+// mapping picker so a Sleeper account can be tied to a returning member, a
+// former member, or a brand-new name typed in fresh.
+function canonicalOwnerNames() {
+  const names = new Set();
+  DEFAULT_TEAMS.forEach((t) => t.owner && names.add(t.owner));
+  (DEFAULT_RECORD_BOOK.allTimeStats || []).forEach((r) => r.owner && names.add(r.owner));
+  return [...names].sort((a, b) => a.localeCompare(b));
+}
+
+async function mountSleeperMapEditor() {
+  const container = document.getElementById("sleeper-map-editor");
+  let users = [];
+  let map = {};
+  try {
+    [users, map] = await Promise.all([getAllSleeperUsers(), loadOwnerMap({ force: true })]);
+  } catch (err) {
+    container.innerHTML = `<p class="form-msg error">Couldn't reach Sleeper: ${err.message}</p>`;
+    return;
   }
 
-  draw();
+  if (!users.length) {
+    container.innerHTML = `<p class="page-lede" style="margin:0;">No one has joined the Sleeper leagues yet. Members will show up here as they claim their teams.</p>`;
+    return;
+  }
+
+  const candidates = canonicalOwnerNames();
+  const options = candidates
+    .map((n) => `<option value="${n.replace(/"/g, "&quot;")}"></option>`)
+    .join("");
+
+  let suggestedCount = 0;
+  const rows = users
+    .map((u) => {
+      const teamsList = u.leagues
+        .map((l) => `${l.teamName || "(no team name)"} <span class="map-league">${l.conference}</span>`)
+        .join(", ");
+      const initials = String(u.displayName || "?")
+        .split(/\s+/)
+        .map((w) => w[0])
+        .filter(Boolean)
+        .slice(0, 2)
+        .join("")
+        .toUpperCase();
+      const avatar = u.avatarUrl
+        ? `<img class="map-avatar" src="${u.avatarUrl}" alt="" />`
+        : `<span class="map-avatar map-avatar-fallback">${initials}</span>`;
+
+      const confirmed = map[u.ownerId];
+      // Only guess when there's no commissioner-confirmed mapping yet.
+      const guess = confirmed
+        ? null
+        : suggestOwner({ displayName: u.displayName, teamNames: u.leagues.map((l) => l.teamName) }, candidates);
+      const value = confirmed || guess?.name || "";
+      const isSuggested = !confirmed && !!guess;
+      if (isSuggested) suggestedCount++;
+      const tag = isSuggested
+        ? `<span class="map-suggest-tag ${guess.confidence}">${guess.confidence === "high" ? "auto-matched" : "suggested"}</span>`
+        : "";
+
+      return `
+        <tr data-owner-id="${u.ownerId}" class="${isSuggested ? "map-row-suggested" : ""}">
+          <td class="map-account">
+            ${avatar}
+            <span class="map-handle">
+              <strong>${u.displayName || "(unknown)"}</strong>
+              <span class="map-teams">${teamsList}</span>
+            </span>
+          </td>
+          <td class="map-arrow">&rarr;</td>
+          <td>
+            <input class="map-name" list="canonical-owner-list"
+              value="${String(value).replace(/"/g, "&quot;")}"
+              placeholder="League member name" />${tag}
+          </td>
+        </tr>`;
+    })
+    .join("");
+
+  const mappedCount = users.filter((u) => map[u.ownerId]).length;
+
+  container.innerHTML = `
+    <datalist id="canonical-owner-list">${options}</datalist>
+    <p class="map-summary">${mappedCount} of ${users.length} Sleeper accounts confirmed${
+    suggestedCount ? ` &middot; <span class="map-suggest-count">${suggestedCount} auto-filled below — review &amp; Save to confirm</span>` : ""
+  }.</p>
+    <table class="simple map-table">
+      <thead><tr><th>Sleeper account</th><th></th><th>League member</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <p style="margin-top:14px;"><button class="btn" id="btn-save-map">Save Mapping</button></p>
+    <div class="form-msg" id="msg-map"></div>
+  `;
+
+  document.getElementById("btn-save-map").addEventListener("click", async () => {
+    const msg = document.getElementById("msg-map");
+    msg.textContent = "Saving...";
+    msg.className = "form-msg";
+    try {
+      const newMap = {};
+      container.querySelectorAll("tbody tr").forEach((row) => {
+        const name = row.querySelector(".map-name").value.trim();
+        if (name) newMap[row.dataset.ownerId] = name;
+      });
+      await saveOwnerMap(newMap);
+      msg.textContent = `Saved ${Object.keys(newMap).length} mappings. Live pages update on next load.`;
+      msg.className = "form-msg success";
+    } catch (err) {
+      msg.textContent = err.message;
+      msg.className = "form-msg error";
+    }
+  });
 }
 
 async function mountPaymentEditor(teams) {
@@ -369,7 +555,6 @@ function addTeamRow(team) {
       </select>
     </label>
     <label>Division <input class="t-div" value="${team.division || ""}" /></label>
-    <label>Record (W-L) <input class="t-record" value="${team.record || ""}" placeholder="0-0" /></label>
     <label>&nbsp;<button type="button" class="btn secondary remove-team" style="padding:6px 10px;">Remove</button></label>
   `;
   row.querySelector(".remove-team").addEventListener("click", () => row.remove());
