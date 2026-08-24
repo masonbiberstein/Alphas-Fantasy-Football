@@ -9,12 +9,20 @@
 // in. Team names and Draft Spot Stats aren't in the Game Log at all, so
 // those are also left blank/empty for the commissioner to add over time.
 //
-// Championship counts in allTimeStats are hand-confirmed as of Aug 2026
-// (Mason Biberstein = 2, Chance Lucas = 1, plus Michael Coghlin, Alex
-// Burtin, and Ross Wicklund at 1 each from the Game Log) - this fills in
-// the 2023-2025 championships the raw Game Log couldn't cover. The exact
-// year of each of those wins isn't recorded here (only the total), so
-// endOfYearStandings/PAST_CHAMPIONS still show 2023-2025 as TBD.
+// 2024 & 2025 end-of-year standings (endOfYearStandings + PAST_CHAMPIONS)
+// were recovered Aug 2026 from the spreadsheet's playoff Winner's/Loser's
+// "Final Standings" bracket tabs (which DO carry finishes, unlike the Game
+// Log). Only the finish order + champion-game score are filled for those two
+// years - full-season per-game W/L/points for 2024-25 aren't in the sheet
+// (only weeks 12-17 of scores were kept), so the reconciled per-owner
+// aggregate tables (teamInquiry / allTimeStats W-L-PF / weeklyAverages / H2H)
+// still cover 2019-2023 only. 2023's champion remains TBD.
+//
+// Championship counts in allTimeStats are hand-confirmed as of Aug 2026:
+// Mason Biberstein = 2 (2022, 2024), Mike McGrath = 1 (2025), Chance Lucas
+// = 1 (2023), Michael Coghlin = 1 (2020), Alex Burtin = 1 (2021), Ross
+// Wicklund = 1 (2019) - 7 titles across 2019-2025. These are decoupled from
+// the game-log win totals, which only run through 2023.
 //
 // This is the single source of truth for the Record Book - the site has
 // no admin editor for it anymore (see recordbook.js). To correct or add to
@@ -185,7 +193,7 @@ export const DEFAULT_RECORD_BOOK = {
       "ties": 0,
       "pointsFor": 9611.7,
       "pointsAgainst": 9567.2,
-      "championships": 0
+      "championships": 1
     },
     {
       "owner": "Alex Burtin",
@@ -432,6 +440,20 @@ export const DEFAULT_RECORD_BOOK = {
     }
   ],
   "endOfYearStandings": [
+    {
+      "year": 2025,
+      "champion": "Mike McGrath",
+      "runnerUp": "Jay Turnipseed",
+      "third": "Jacob Johnson",
+      "last": "Ryan Stagg"
+    },
+    {
+      "year": 2024,
+      "champion": "Mason Biberstein",
+      "runnerUp": "Greg MacDonald",
+      "third": "Nash O'Fallon",
+      "last": "Ross Wicklund"
+    },
     {
       "year": 2023,
       "champion": "TBD (not in source data)",

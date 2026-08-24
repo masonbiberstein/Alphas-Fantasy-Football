@@ -70,14 +70,14 @@ export const DRAFT_DATE = "2026-09-09";
 export const DRAFT_HOUR = 20; // 8:00 PM Central
 export const DRAFT_MINUTE = 0;
 
-// Past champions for the Home tab. 2019-2022 are the real championship-game
-// results, pulled from the league's Game Log (see recordBookDefaults.js for
-// how). 2023-2025 aren't recoverable from that source data (no finish/seed
-// markers those years) - swap in the real winner/runner-up/score for those
-// whenever you have them handy.
+// Past champions for the Home tab. 2019-2022 come from the league's Game Log;
+// 2024 (Mason Biberstein def. Greg MacDonald) and 2025 (Mike McGrath def. Jay
+// Turnipseed) were recovered from the spreadsheet's playoff bracket tabs (see
+// recordBookDefaults.js header). 2023's championship-game result isn't in the
+// source data yet - swap in the real winner/runner-up/score when handy.
 export const PAST_CHAMPIONS = [
-  { year: 2025, teamA: "Champion TBD", scoreA: "–", teamB: "Runner-Up TBD", scoreB: "–" },
-  { year: 2024, teamA: "Champion TBD", scoreA: "–", teamB: "Runner-Up TBD", scoreB: "–" },
+  { year: 2025, teamA: "Mike McGrath", scoreA: "120.3", teamB: "Jay Turnipseed", scoreB: "78.7" },
+  { year: 2024, teamA: "Mason Biberstein", scoreA: "169.9", teamB: "Greg MacDonald", scoreB: "126.1" },
   { year: 2023, teamA: "Champion TBD", scoreA: "–", teamB: "Runner-Up TBD", scoreB: "–" },
   { year: 2022, teamA: "Mason Biberstein", scoreA: "114.8", teamB: "Mike McGrath", scoreB: "103.1" },
   { year: 2021, teamA: "Alex Burtin", scoreA: "169.8", teamB: "Johnny Saliba", scoreB: "123.3" },
