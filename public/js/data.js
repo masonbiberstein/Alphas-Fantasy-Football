@@ -97,11 +97,11 @@ export const PAST_CHAMPIONS = [
 // reflected in `standings` below. 2023 is the exception: that year's sheet
 // has the same standings template as the others, but it was never filled
 // in (every place is blank), so there's no way to recover a winner from it -
-// left as TBD until you can confirm who won. 2024 and 2025 aren't in the
-// spreadsheet at all yet.
+// left as TBD until you can confirm who won. The league didn't run a
+// Survivor pool at all in 2024 or 2025 (commissioner-confirmed).
 export const SURVIVOR_HISTORY = [
-  { year: 2025, winner: "Winner TBD" },
-  { year: 2024, winner: "Winner TBD" },
+  { year: 2025, winner: "Not run" },
+  { year: 2024, winner: "Not run" },
   { year: 2023, winner: "TBD (not recorded)" },
   {
     year: 2022,
