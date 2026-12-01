@@ -3,7 +3,7 @@
 // Standings and scores used to be typed in by the commissioner; they're now
 // pulled live, so this page needs no weekly upkeep during the season.
 
-import { DRAFT_DATE, DRAFT_HOUR, DRAFT_MINUTE, PAST_CHAMPIONS } from "../data.js";
+import { DRAFT_DATE, DRAFT_HOUR, DRAFT_MINUTE, PAST_CHAMPIONS, RIVALRY_WEEK } from "../data.js";
 import { chicagoTimeToUTC } from "../timezone.js";
 import { getStandings, getWeekScores, getNflState } from "../sleeper.js";
 
@@ -101,11 +101,11 @@ function scoreboardHtml(games, week) {
       return `
         <tr>
           <td class="score-cell ${aWins ? "score-win" : has ? "score-loss" : ""}">
-            <span class="score-owner">${g.ownerA}</span>
+            <span class="score-owner">${g.ownerA}${g.crossLeague ? ` <span class="conf-tag">${g.conferenceA}</span>` : ""}</span>
             <span class="score-value">${has ? g.scoreA.toFixed(1) : ""}</span>
           </td>
           <td class="score-cell ${bWins ? "score-win" : has ? "score-loss" : ""}">
-            <span class="score-owner">${g.ownerB}</span>
+            <span class="score-owner">${g.ownerB}${g.crossLeague ? ` <span class="conf-tag">${g.conferenceB}</span>` : ""}</span>
             <span class="score-value">${has ? g.scoreB.toFixed(1) : ""}</span>
           </td>
         </tr>`;
@@ -155,7 +155,8 @@ export async function renderHome() {
     </div>
     ${groups.length ? standingsSnapshotHtml(groups) : `<p class="page-lede">Standings will appear here once the leagues are live on Sleeper.</p>`}
 
-    <h3 class="scores-heading">Week ${week} Scoreboard</h3>
+    <h3 class="scores-heading">Week ${week} Scoreboard${week === RIVALRY_WEEK ? ` <span class="rivalry-pill">Rivalry Week</span>` : ""}</h3>
+    ${week === RIVALRY_WEEK ? `<p class="rivalry-note">Every member plays their permanent rival. Cross-conference rivals can't meet inside Sleeper, so each side is scored on its own Week ${RIVALRY_WEEK} points and the result counts in the standings here.</p>` : ""}
     ${scoreboardHtml(games, week)}
 
     <h2>Past Champions</h2>

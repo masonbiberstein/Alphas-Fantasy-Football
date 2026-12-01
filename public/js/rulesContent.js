@@ -6,6 +6,16 @@
 // noted rather than reproduced cell-for-cell here — the playoff bracket
 // itself now lives live on the Playoff Brackets tab.
 
+import { RIVALRIES, RIVALRY_WEEK } from "./data.js";
+
+// Article 8's rival list, rendered from the same RIVALRIES constant the
+// scoreboard and standings use, so the rules page can never drift from them.
+const RIVALRY_TABLE = `
+  <table>
+    <thead><tr><th>Rival</th><th>Rival</th></tr></thead>
+    <tbody>${RIVALRIES.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("")}</tbody>
+  </table>`;
+
 export const RULES_ARTICLES = [
   {
     id: "membership-dues",
@@ -119,6 +129,8 @@ export const RULES_ARTICLES = [
         <li><strong>Section 8.2:</strong> Rivalry week will be the last week of the regular season. League members will have the same rival for the entirety of the league's history.</li>
         <li><strong>Section 8.3:</strong> Rivalry week games will be treated as a division game regardless of whether they are in the same division or conference. This means every league member will play seven division games per season.</li>
       </ul>
+      <p style="font-size:0.85rem;color:var(--text-soft);">Rivals (Week ${RIVALRY_WEEK}), taken from the league's Game Log. Rivals can be in different conferences; cross-conference rivals still play each other, and the site scores those games from each team's own Week ${RIVALRY_WEEK} points.</p>
+      ${RIVALRY_TABLE}
     `,
   },
   {

@@ -81,6 +81,46 @@ export const SLEEPER_ROSTER_OWNER_OVERRIDE = {
   "1397279846953959424:12": "Matt Denning",
 };
 
+// Rivalry Week (Rule Book Article 8). Week 13, the last week of the regular
+// season, is always rivalry week, and each member keeps the same rival for the
+// life of the league (8.2). A new member who replaces someone inherits that
+// person's rival (16.2): swap the name in place, never re-pair.
+//
+// The list comes from the Game Log: the week-13 pairings are identical in every
+// season from 2021 to 2024 (2019-20 used week 13 for playoffs). One seat changed
+// hands: Jeremy Latronica's rival was Dustin Hejdak (2021), then Chance Lucas
+// (2022-23), then Zach Shepherd (2024-). `node scripts/validate-rivalries.mjs`
+// checks this list against that history and against the current roster.
+//
+// Rivals can be in different conferences, and so in different Sleeper leagues.
+// Sleeper can't schedule a game across two leagues, so in Sleeper each of those
+// teams plays a placeholder opponent in week 13. The site ignores that game:
+// sleeper.js scores the rivalry from each team's own week-13 points and swaps
+// the result into the standings (see applyRivalryResults).
+export const RIVALRY_WEEK = 13;
+export const RIVALRIES = [
+  ["Alex Burtin", "Grant Earwood"],
+  ["Mason Biberstein", "Chris Bernosky"],
+  ["Alex Hines", "Matt Denning"],
+  ["Donald Smith", "Jay Turnipseed"],
+  ["Gavin Rudoll", "Michael Riedl"],
+  ["Greg MacDonald", "Michael Coghlin"],
+  ["Jacob Johnson", "TJ Clark"],
+  ["Jeremy Latronica", "Zach Shepherd"],
+  ["Johnny Saliba", "Nash O'Fallon"],
+  ["Jordan Cook", "Mike McGrath"],
+  ["Michael Albright", "Nick Janusz"],
+  ["Ross Wicklund", "Ryan Stagg"],
+];
+
+export function rivalOf(owner) {
+  for (const [a, b] of RIVALRIES) {
+    if (a === owner) return b;
+    if (b === owner) return a;
+  }
+  return null;
+}
+
 // Survivor League runs on a computed schedule instead of anything the
 // commissioner has to set up in the app - Week 1's Sunday is the only thing
 // that needs touching, once a year, right here in the code.

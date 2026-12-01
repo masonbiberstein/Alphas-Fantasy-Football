@@ -73,6 +73,16 @@ The league runs on two Sleeper leagues for 2026 — **Alphas AFC** (`13969359423
 - **Member mapping.** A Sleeper handle (`haroldbeany`, `PistonCog`) doesn't say who the person is, so `sleeper.js` keeps an `owner_id → real name` bridge. That's what links a live team to its historical Record Book entry and to Player Profiles. The seed lives in `SLEEPER_OWNER_MAP_SEED` (data.js); the live, editable version lives in Firestore at `publicConfig/sleeperMap` and is edited from the **Commissioner → Sleeper Member Mapping** section. `owner_id` is a stable Sleeper account id, so once a member is mapped they stay mapped across seasons.
 - **History stays static, Sleeper feeds forward.** `recordBookDefaults.js` is the frozen archive of completed seasons (2019–2023). Sleeper only ever drives the *current* season. At the end of a season, that year's finished results get appended to the archive once (then it's static again) — run `node scripts/validate-history.mjs` after any such edit to confirm nothing broke.
 
+### Rivalry Week (Week 13)
+
+Week 13 is always rivalry week, and rivals are permanent (Rule Book Art. 8). The list lives in `RIVALRIES` in `public/js/data.js`; it was taken from the Game Log, where the Week 13 pairings are identical every season from 2021 to 2024. `node scripts/validate-rivalries.mjs` checks it against that history and the current roster.
+
+Rivals can be in different conferences (in 2026: Alex Burtin vs Grant Earwood, Mason Biberstein vs Chris Bernosky, Gavin Rudoll vs Michael Riedl, Jordan Cook vs Mike McGrath), and Sleeper can't schedule a game across two leagues. So the site handles it:
+
+- **Scoreboard.** In Week 13 the Home scoreboard shows the 12 rivalry games, not Sleeper's schedule. Each side is scored on that team's own Week 13 points in its own league. The Current Season page always lists the pairings, with scores once Week 13 starts.
+- **Standings.** Once Sleeper has counted Week 13 in the records, the site removes the placeholder Week 13 game Sleeper scheduled for each team and counts the rivalry result instead (W-L and points against). If Sleeper already paired two rivals in the same league, nothing changes.
+- **Moving forward.** Nothing to do each year. If a member is replaced, put the new member's name in their seat in `RIVALRIES` (they inherit the rival, Sec. 16.2) and rerun the validator. When appending a finished season to `recordBookDefaults.js`, log the Week 13 rivalry games, not Sleeper's placeholder games.
+
 The Survivor League is the one thing still recorded by hand: the commissioner marks each week's win/loss/tie from the Commissioner page once games are final (a loss eliminates that person). Survivor picks real NFL team winners, which isn't in Sleeper's fantasy data, so it stays manual by design.
 
 ## Mobile / install to home screen

@@ -22,6 +22,9 @@ import {
   SLEEPER_OWNER_MAP_SEED,
   SLEEPER_ROSTER_OWNER_OVERRIDE,
   DEFAULT_TEAMS,
+  RIVALRY_WEEK,
+  RIVALRIES,
+  rivalOf,
 } from "./data.js";
 
 const API = "https://api.sleeper.app/v1";
@@ -185,8 +188,21 @@ async function leagueSnapshot(cfg) {
 
 // All teams across both leagues, each tagged with its canonical owner (via the
 // owner map) so the rest of the app can join to history. `canonicalOwner` is
-// null for a roster nobody has claimed or mapped yet.
+// null for a roster nobody has claimed or mapped yet. Records already have the
+// rivalry-week correction applied (see applyRivalryResults).
 export async function getAllTeams() {
+  const { teams, leagues } = await resolveTeams();
+  try {
+    await applyRivalryResults(teams, leagues);
+  } catch (err) {
+    // Never let the correction take the standings down; Sleeper's raw record is
+    // still a sane fallback.
+    console.error("Rivalry-week correction skipped:", err);
+  }
+  return teams;
+}
+
+async function resolveTeams() {
   const [ownerMap, ...snaps] = await Promise.all([
     loadOwnerMap(),
     ...SLEEPER_LEAGUES.map(leagueSnapshot),
@@ -213,15 +229,19 @@ export async function getAllTeams() {
     // What we actually show as the "owner" label: the mapped/auto real name if
     // we have it, else the Sleeper team name, else a placeholder.
     t.ownerLabel = t.canonicalOwner || t.teamName || "Open roster";
+    t.rivalry = null;
   }
-  return teams;
+  return { teams, leagues: snaps.map((s) => s.league) };
 }
 
 const DIVISION_ORDER = ["AFC Division 1", "AFC Division 2", "NFC Division 3", "NFC Division 4"];
 
 // Standings grouped by the four app divisions, each sorted by wins then points.
 export async function getStandings() {
-  const teams = await getAllTeams();
+  return getStandingsFrom(await getAllTeams());
+}
+
+export function getStandingsFrom(teams) {
   const byDivision = new Map(DIVISION_ORDER.map((d) => [d, []]));
   for (const t of teams) {
     if (!byDivision.has(t.divisionName)) byDivision.set(t.divisionName, []);
@@ -241,64 +261,164 @@ export async function getStandings() {
   return groups;
 }
 
-// Week scoreboard across both leagues. Resolves Sleeper's matchup_id pairing
-// into owner-vs-owner games. Returns [] cleanly before any games are played.
-export async function getWeekScores(week) {
-  const ownerMap = await loadOwnerMap();
-  const games = [];
+// --- weekly matchups ----------------------------------------------------------
 
-  await Promise.all(
+const teamKey = (leagueId, rosterId) => `${leagueId}:${rosterId}`;
+const cents = (x) => Math.round(Number(x || 0) * 100);
+// 1 = a beat b, -1 = a lost, 0 = tie (compared in hundredths, Sleeper's precision).
+const outcome = (a, b) => Math.sign(cents(a) - cents(b));
+
+// Every roster's points for a week across both leagues, plus the opponent
+// Sleeper paired it with (by matchup_id). Keyed "leagueId:rosterId".
+async function weekIndex(week) {
+  const perLeague = await Promise.all(
     SLEEPER_LEAGUES.map(async (cfg) => {
-      const [users, rosters, matchups] = await Promise.all([
-        cachedJson(`${API}/league/${cfg.leagueId}/users`),
-        cachedJson(`${API}/league/${cfg.leagueId}/rosters`),
-        cachedJson(`${API}/league/${cfg.leagueId}/matchups/${week}`),
-      ]);
-      if (!matchups || !matchups.length) return;
-
-      const usersById = new Map((users || []).map((u) => [u.user_id, u]));
-      const rosterMeta = new Map(
-        (rosters || []).map((r) => {
-          const u = usersById.get(r.owner_id);
-          const override = SLEEPER_ROSTER_OWNER_OVERRIDE[`${cfg.leagueId}:${r.roster_id}`] || null;
-          const canonical = override || (r.owner_id ? ownerMap[r.owner_id] : null);
-          return [
-            r.roster_id,
-            {
-              label:
-                canonical ||
-                (u && u.metadata && u.metadata.team_name) ||
-                (u && u.display_name) ||
-                `Roster ${r.roster_id}`,
-              canonical,
-            },
-          ];
-        })
-      );
-
-      const byMatchup = new Map();
-      for (const m of matchups) {
-        if (!byMatchup.has(m.matchup_id)) byMatchup.set(m.matchup_id, []);
-        byMatchup.get(m.matchup_id).push(m);
-      }
-
-      for (const [, sides] of byMatchup) {
-        const [a, b] = sides;
-        const ma = rosterMeta.get(a?.roster_id) || {};
-        const mb = rosterMeta.get(b?.roster_id) || {};
-        games.push({
-          conference: cfg.conference,
-          ownerA: ma.label || "TBD",
-          ownerB: mb.label || "BYE",
-          canonicalA: ma.canonical || null,
-          canonicalB: mb.canonical || null,
-          scoreA: a ? Number(a.points || 0) : null,
-          scoreB: b ? Number(b.points || 0) : null,
-        });
-      }
+      const m = await cachedJson(`${API}/league/${cfg.leagueId}/matchups/${week}`);
+      return (m || []).map((x) => ({ ...x, leagueId: cfg.leagueId }));
     })
   );
+  const idx = new Map();
+  const pairs = new Map();
+  for (const m of perLeague.flat()) {
+    const k = teamKey(m.leagueId, m.roster_id);
+    idx.set(k, { points: Number(m.points || 0), sleeperOpponent: null });
+    if (m.matchup_id == null) continue; // bye / no game
+    const g = `${m.leagueId}:${m.matchup_id}`;
+    if (!pairs.has(g)) pairs.set(g, []);
+    pairs.get(g).push(k);
+  }
+  for (const ks of pairs.values()) {
+    if (ks.length !== 2) continue;
+    idx.get(ks[0]).sleeperOpponent = ks[1];
+    idx.get(ks[1]).sleeperOpponent = ks[0];
+  }
+  return idx;
+}
 
+// Rivalry week games, built from RIVALRIES rather than Sleeper's schedule, so
+// cross-conference rivals (who are in different Sleeper leagues) still meet.
+// Each side's score is that team's own week-13 points in its own league.
+export async function getRivalryGames({ teams = null, withScores = true } = {}) {
+  const all = teams || (await getAllTeams());
+  const byOwner = new Map(all.filter((t) => t.canonicalOwner).map((t) => [t.canonicalOwner, t]));
+  let idx = new Map();
+  if (withScores) {
+    try {
+      idx = await weekIndex(RIVALRY_WEEK);
+    } catch (err) {
+      console.error(err);
+    }
+  }
+  return RIVALRIES.map(([a, b]) => {
+    const ta = byOwner.get(a) || null;
+    const tb = byOwner.get(b) || null;
+    const pa = ta ? idx.get(teamKey(ta.leagueId, ta.rosterId)) : null;
+    const pb = tb ? idx.get(teamKey(tb.leagueId, tb.rosterId)) : null;
+    const crossLeague = !!(ta && tb && ta.leagueId !== tb.leagueId);
+    return {
+      rivalry: true,
+      crossLeague,
+      conference: crossLeague ? "Cross-conference" : ta?.conference || tb?.conference || null,
+      conferenceA: ta?.conference || null,
+      conferenceB: tb?.conference || null,
+      ownerA: a,
+      ownerB: b,
+      canonicalA: a,
+      canonicalB: b,
+      scoreA: pa ? pa.points : null,
+      scoreB: pb ? pb.points : null,
+    };
+  });
+}
+
+// Sleeper's roster W-L/PA count whatever week-13 game Sleeper scheduled, which
+// for cross-league rivals is a placeholder. Once a league has banked week 13,
+// swap that game out for the real rivalry result, per team:
+//   undo Sleeper's week-13 result + points against, apply the rivalry's.
+// If Sleeper already paired the two rivals (same league), the swap nets to zero.
+// Points For never changes: it's the same week-13 score either way.
+async function applyRivalryResults(teams, leagues) {
+  const banked = new Set();
+  SLEEPER_LEAGUES.forEach((cfg, i) => {
+    const s = leagues[i]?.settings || {};
+    const playoffStart = Number(s.playoff_week_start || 0);
+    // Only correct when week 13 is a regular-season week in Sleeper's eyes,
+    // i.e. it lands in the roster record at all.
+    if (playoffStart && RIVALRY_WEEK >= playoffStart) return;
+    const gamesPerWeek = Number(s.league_average_match || 0) ? 2 : 1;
+    const played = Math.max(
+      0,
+      ...teams.filter((t) => t.leagueId === cfg.leagueId).map((t) => t.wins + t.losses + t.ties)
+    );
+    if (played >= RIVALRY_WEEK * gamesPerWeek) banked.add(cfg.leagueId);
+  });
+  if (!banked.size) return;
+
+  const idx = await weekIndex(RIVALRY_WEEK);
+  const byOwner = new Map(teams.filter((t) => t.canonicalOwner).map((t) => [t.canonicalOwner, t]));
+  const bump = (t, result, by) => {
+    if (result > 0) t.wins += by;
+    else if (result < 0) t.losses += by;
+    else t.ties += by;
+  };
+
+  for (const t of teams) {
+    if (!banked.has(t.leagueId) || !t.canonicalOwner) continue;
+    const rivalTeam = byOwner.get(rivalOf(t.canonicalOwner));
+    if (!rivalTeam) continue;
+    const myKey = teamKey(t.leagueId, t.rosterId);
+    const rivalKey = teamKey(rivalTeam.leagueId, rivalTeam.rosterId);
+    const me = idx.get(myKey);
+    const them = idx.get(rivalKey);
+    if (!me || !them) continue;
+
+    const result = outcome(me.points, them.points);
+    t.rivalry = {
+      rival: rivalTeam.canonicalOwner,
+      result: result > 0 ? "W" : result < 0 ? "L" : "T",
+      scoreFor: me.points,
+      scoreAgainst: them.points,
+    };
+    if (me.sleeperOpponent === rivalKey) continue; // Sleeper already counted the right game
+
+    const placeholder = me.sleeperOpponent ? idx.get(me.sleeperOpponent) : null;
+    if (placeholder) {
+      bump(t, outcome(me.points, placeholder.points), -1);
+      t.pointsAgainst -= placeholder.points;
+    }
+    bump(t, result, +1);
+    t.pointsAgainst = Math.round((t.pointsAgainst + them.points) * 100) / 100;
+  }
+}
+
+// Week scoreboard across both leagues. Resolves Sleeper's matchup_id pairing
+// into owner-vs-owner games. Returns [] cleanly before any games are played.
+// Rivalry week is built from the rivalry list instead (see getRivalryGames).
+export async function getWeekScores(week) {
+  if (Number(week) === RIVALRY_WEEK) return getRivalryGames();
+
+  const [teams, idx] = await Promise.all([resolveTeams().then((r) => r.teams), weekIndex(week)]);
+  const byKey = new Map(teams.map((t) => [teamKey(t.leagueId, t.rosterId), t]));
+  const label = (t, k) => t?.ownerLabel || `Roster ${k.split(":")[1]}`;
+  const games = [];
+  const seen = new Set();
+  for (const [k, side] of idx) {
+    if (seen.has(k)) continue;
+    seen.add(k);
+    const ta = byKey.get(k);
+    const oppKey = side.sleeperOpponent;
+    if (oppKey) seen.add(oppKey);
+    const tb = oppKey ? byKey.get(oppKey) : null;
+    games.push({
+      conference: ta?.conference || null,
+      ownerA: label(ta, k),
+      ownerB: oppKey ? label(tb, oppKey) : "BYE",
+      canonicalA: ta?.canonicalOwner || null,
+      canonicalB: tb?.canonicalOwner || null,
+      scoreA: side.points,
+      scoreB: oppKey ? idx.get(oppKey).points : null,
+    });
+  }
   return games;
 }
 

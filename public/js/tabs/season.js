@@ -4,8 +4,8 @@
 // degrades cleanly before the draft: unclaimed rosters show as "Open roster"
 // and records are 0-0.
 
-import { getStandings, getNflState } from "../sleeper.js";
-import { SLEEPER_LEAGUES } from "../data.js";
+import { getAllTeams, getStandingsFrom, getNflState, getRivalryGames } from "../sleeper.js";
+import { SLEEPER_LEAGUES, RIVALRY_WEEK } from "../data.js";
 
 function recordStr(t) {
   return t.ties ? `${t.wins}-${t.losses}-${t.ties}` : `${t.wins}-${t.losses}`;
@@ -61,12 +61,48 @@ function divisionCardHtml(group) {
   `;
 }
 
+// Rivalry Week card: all 12 permanent pairings, always shown so everyone knows
+// who they draw in Week 13. Scores appear once Week 13 kicks off.
+function rivalryHtml(games, live) {
+  const rows = games
+    .map((g) => {
+      const has = live && g.scoreA !== null && g.scoreB !== null;
+      const aWins = has && g.scoreA > g.scoreB;
+      const bWins = has && g.scoreB > g.scoreA;
+      const side = (name, conf, score, win) => `
+        <td class="score-cell ${win ? "score-win" : has ? "score-loss" : ""}">
+          <span class="score-owner">${name}${g.crossLeague && conf ? ` <span class="conf-tag">${conf}</span>` : ""}</span>
+          <span class="score-value">${has ? score.toFixed(1) : ""}</span>
+        </td>`;
+      return `<tr>${side(g.ownerA, g.conferenceA, g.scoreA, aWins)}${side(g.ownerB, g.conferenceB, g.scoreB, bWins)}</tr>`;
+    })
+    .join("");
+  const cross = games.filter((g) => g.crossLeague).length;
+  return `
+    <h3 class="scores-heading">Rivalry Week &middot; Week ${RIVALRY_WEEK} <span class="rivalry-pill">Counts as a division game</span></h3>
+    <p class="rivalry-note">Rivals are permanent (Art. 8).${
+      cross
+        ? ` ${cross} of these are cross-conference, which Sleeper can't schedule, so those teams show a placeholder opponent in Sleeper. This site scores every rivalry from each team's own Week ${RIVALRY_WEEK} points and uses that result in the standings above.`
+        : ""
+    }</p>
+    <table class="scores-table">
+      <thead><tr><th>Rival</th><th>Rival</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
 export async function renderSeason() {
   let groups = [];
   let state = null;
+  let rivalries = {};
   let errored = false;
   try {
-    [groups, state] = await Promise.all([getStandings(), getNflState()]);
+    let teams;
+    [teams, state] = await Promise.all([getAllTeams(), getNflState()]);
+    groups = getStandingsFrom(teams);
+    const week = Number(state?.display_week || state?.week || 0);
+    const live = state?.season_type === "post" || (state?.season_type === "regular" && week >= RIVALRY_WEEK);
+    rivalries = { games: await getRivalryGames({ teams, withScores: live }), live };
   } catch (err) {
     console.error(err);
     errored = true;
@@ -91,6 +127,7 @@ export async function renderSeason() {
     </div>
     <p class="page-lede">Live standings for all four divisions, synced from Sleeper.</p>
     <div class="season-grid standings-grid">${cards}</div>
+    ${rivalries.games ? rivalryHtml(rivalries.games, rivalries.live) : ""}
     <div class="sleeper-links">${leagueLinks}</div>
   `;
 }
