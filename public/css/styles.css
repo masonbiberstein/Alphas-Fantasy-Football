@@ -249,7 +249,7 @@ h2 { color: var(--navy); font-size: 1.1rem; margin: 26px 0 12px; border-bottom: 
   font-weight: 600;
 }
 .scores-table .score-owner { display: inline-block; }
-.scores-table .score-value { float: right; }
+.scores-table .score-value { float: right; margin-left: 10px; }
 
 /* Rivalry Week (Week 13): pill on the heading, conference tag on cross-league rivals. */
 .rivalry-pill {
