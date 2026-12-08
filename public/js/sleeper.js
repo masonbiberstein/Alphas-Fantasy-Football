@@ -129,6 +129,17 @@ export async function getNflState() {
   }
 }
 
+export async function getLeague(leagueId) {
+  return cachedJson(`${API}/league/${leagueId}`, 10 * 60 * 1000);
+}
+
+// Raw per-roster matchup rows for one week ({ roster_id, matchup_id, points }).
+// Weeks that are already final barely change (stat corrections only), so they
+// can sit in the cache longer than the live week.
+export async function getMatchups(leagueId, week, { final = false } = {}) {
+  return (await cachedJson(`${API}/league/${leagueId}/matchups/${week}`, final ? 10 * 60 * 1000 : TTL_MS)) || [];
+}
+
 // --- owner map (seed + Firestore override) -----------------------------------
 
 let _ownerMapCache = null;

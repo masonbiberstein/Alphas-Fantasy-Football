@@ -1,43 +1,46 @@
 // Fixed 12-team placement-bracket template, used for both the Winner's
 // Bracket (seeds 1-6 per conference -> places 1-12) and the Loser's
 // Bracket (seeds 7-12 per conference -> places 13-24). Reconstructed from
-// the league's original spreadsheet bracket sheets: the top 2 seeds in
-// each conference get a bye through Week 13, and every game's loser drops
-// into a parallel consolation ladder so all 12 teams have a final
-// placement by the end of Week 16.
+// the league's original spreadsheet bracket sheets: the regular season is
+// weeks 1-13 and the playoffs weeks 14-17. The top 2 seeds in each conference
+// get a Week 14 bye, and every game's loser drops into a parallel
+// consolation ladder so all 12 teams have a final placement by the end of
+// Week 17. Week numbers match the league's real 2021-2024 playoff games
+// (Round-1 losers play weeks 14, 16, 17 and sit out 15).
 //
-// The commissioner only enters two things per bracket, from the
-// Commissioner page: who holds each seed, and each game's score once it's
-// played. Everything else - which two teams meet in every downstream game,
-// who's the winner/loser of each, and the final standings - is computed
-// here from that.
+// Inputs per bracket are just the seeds and each game's score. Both now fill
+// in on their own (see autoBracket.js): seeds from the final regular-season
+// standings, scores from Sleeper once a week is final. Anything the
+// commissioner saves on the Commissioner page overrides the automatic value.
+// Everything else - which two teams meet in every downstream game, who's the
+// winner/loser of each, and the final standings - is computed here from that.
 
 const TEMPLATE = [
-  { id: "G1", week: 13, a: { conf: "AFC", pos: 4 }, b: { conf: "AFC", pos: 5 } },
-  { id: "G2", week: 13, a: { conf: "AFC", pos: 3 }, b: { conf: "AFC", pos: 6 } },
-  { id: "G3", week: 13, a: { conf: "NFC", pos: 4 }, b: { conf: "NFC", pos: 5 } },
-  { id: "G4", week: 13, a: { conf: "NFC", pos: 3 }, b: { conf: "NFC", pos: 6 } },
-  { id: "G5", week: 14, a: { conf: "AFC", pos: 1 }, b: { win: "G1" } },
-  { id: "G6", week: 14, a: { conf: "AFC", pos: 2 }, b: { win: "G2" } },
-  { id: "G7", week: 14, a: { conf: "NFC", pos: 2 }, b: { win: "G3" } },
-  { id: "G8", week: 14, a: { conf: "NFC", pos: 1 }, b: { win: "G4" } },
-  { id: "G9", week: 15, a: { win: "G5" }, b: { win: "G6" } },
-  { id: "G10", week: 15, a: { win: "G7" }, b: { win: "G8" } },
-  { id: "G11", week: 15, a: { lose: "G5" }, b: { lose: "G6" } },
-  { id: "G12", week: 15, a: { lose: "G7" }, b: { lose: "G8" } },
+  { id: "G1", week: 14, a: { conf: "AFC", pos: 4 }, b: { conf: "AFC", pos: 5 } },
+  { id: "G2", week: 14, a: { conf: "AFC", pos: 3 }, b: { conf: "AFC", pos: 6 } },
+  { id: "G3", week: 14, a: { conf: "NFC", pos: 4 }, b: { conf: "NFC", pos: 5 } },
+  { id: "G4", week: 14, a: { conf: "NFC", pos: 3 }, b: { conf: "NFC", pos: 6 } },
+  { id: "G5", week: 15, a: { conf: "AFC", pos: 1 }, b: { win: "G1" } },
+  { id: "G6", week: 15, a: { conf: "AFC", pos: 2 }, b: { win: "G2" } },
+  { id: "G7", week: 15, a: { conf: "NFC", pos: 2 }, b: { win: "G3" } },
+  { id: "G8", week: 15, a: { conf: "NFC", pos: 1 }, b: { win: "G4" } },
+  { id: "G9", week: 16, a: { win: "G5" }, b: { win: "G6" } },
+  { id: "G10", week: 16, a: { win: "G7" }, b: { win: "G8" } },
+  { id: "G11", week: 16, a: { lose: "G5" }, b: { lose: "G6" } },
+  { id: "G12", week: 16, a: { lose: "G7" }, b: { lose: "G8" } },
   { id: "G13", week: 16, a: { lose: "G1" }, b: { lose: "G2" } },
   { id: "G14", week: 16, a: { lose: "G3" }, b: { lose: "G4" } },
-  { id: "G15", week: 16, a: { win: "G9" }, b: { win: "G10" }, places: [1, 2] },
-  { id: "G16", week: 16, a: { lose: "G9" }, b: { lose: "G10" }, places: [3, 4] },
-  { id: "G17", week: 16, a: { win: "G11" }, b: { win: "G12" }, places: [5, 6] },
-  { id: "G18", week: 16, a: { lose: "G11" }, b: { lose: "G12" }, places: [7, 8] },
-  { id: "G19", week: 16, a: { win: "G13" }, b: { win: "G14" }, places: [9, 10] },
-  { id: "G20", week: 16, a: { lose: "G13" }, b: { lose: "G14" }, places: [11, 12] },
+  { id: "G15", week: 17, a: { win: "G9" }, b: { win: "G10" }, places: [1, 2] },
+  { id: "G16", week: 17, a: { lose: "G9" }, b: { lose: "G10" }, places: [3, 4] },
+  { id: "G17", week: 17, a: { win: "G11" }, b: { win: "G12" }, places: [5, 6] },
+  { id: "G18", week: 17, a: { lose: "G11" }, b: { lose: "G12" }, places: [7, 8] },
+  { id: "G19", week: 17, a: { win: "G13" }, b: { win: "G14" }, places: [9, 10] },
+  { id: "G20", week: 17, a: { lose: "G13" }, b: { lose: "G14" }, places: [11, 12] },
 ];
 
 export const CONFERENCES = ["AFC", "NFC"];
 export const SEED_POSITIONS = [1, 2, 3, 4, 5, 6];
-export const BRACKET_WEEKS = [13, 14, 15, 16];
+export const BRACKET_WEEKS = [14, 15, 16, 17];
 
 export function placeOffset(bracketId) {
   return bracketId === "losers" ? 12 : 0;

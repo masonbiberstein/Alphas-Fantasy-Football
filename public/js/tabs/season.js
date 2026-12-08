@@ -4,7 +4,8 @@
 // degrades cleanly before the draft: unclaimed rosters show as "Open roster"
 // and records are 0-0.
 
-import { getAllTeams, getStandingsFrom, getNflState, getRivalryGames } from "../sleeper.js";
+import { getAllTeams, getNflState, getRivalryGames } from "../sleeper.js";
+import { getStandings } from "../regularSeason.js";
 import { SLEEPER_LEAGUES, RIVALRY_WEEK } from "../data.js";
 
 function recordStr(t) {
@@ -98,8 +99,8 @@ export async function renderSeason() {
   let errored = false;
   try {
     let teams;
-    [teams, state] = await Promise.all([getAllTeams(), getNflState()]);
-    groups = getStandingsFrom(teams);
+    // Standings order follows the Art. 10.2 tiebreakers, same as the seeds.
+    [teams, state, groups] = await Promise.all([getAllTeams(), getNflState(), getStandings()]);
     const week = Number(state?.display_week || state?.week || 0);
     const live = state?.season_type === "post" || (state?.season_type === "regular" && week >= RIVALRY_WEEK);
     rivalries = { games: await getRivalryGames({ teams, withScores: live }), live };

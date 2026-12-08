@@ -1,6 +1,7 @@
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 import { db } from "../firebase-init.js";
 import { resolveBracket, placeLabel, slotLabel, bracketEdges, BRACKET_TEMPLATE } from "../bracketEngine.js";
+import { autoBracket } from "../autoBracket.js";
 
 const TEMPLATE_BY_ID = Object.fromEntries(BRACKET_TEMPLATE.map((g) => [g.id, g]));
 const EDGES = bracketEdges();
@@ -27,7 +28,7 @@ async function loadBracketData(id) {
 export async function renderPlayoffs() {
   return `
     <h1>Playoff Brackets</h1>
-    <p class="page-lede">Winner's &amp; Loser's brackets for weeks 14&ndash;17, shown live. Seeds set the top of each bracket, then every downstream matchup &mdash; and the final 1st&ndash;24th standings &mdash; fills in automatically as playoff scores post.</p>
+    <p class="page-lede">Winner's &amp; Loser's brackets for weeks 14&ndash;17, shown live. Seeds are set automatically from the final regular-season standings, then every downstream matchup &mdash; and the final 1st&ndash;24th standings &mdash; fills in from Sleeper as each playoff week goes final.</p>
     <div class="tabs" style="background:none;padding:0;margin-bottom:18px;border-bottom:1px solid var(--line);" id="bracket-tabs">
       <a href="#" data-bracket="winners" class="active" style="color:var(--navy);">Winner's Bracket</a>
       <a href="#" data-bracket="losers" style="color:var(--navy);">Loser's Bracket</a>
@@ -60,11 +61,46 @@ function gameBoxHtml(g, bracketId) {
   `;
 }
 
-function renderBracketView(resolved, seeds, bracketId) {
+// "How the seeds were set": each conference's seeds with record, points, and
+// the tiebreaker that decided any tie, so the auto-seeding is auditable.
+function seedingHtml(auto, bracketId) {
+  if (!auto.autoSeeded || !auto.seedDetail) return "";
+  const tables = ["AFC", "NFC"]
+    .map((conf) => {
+      const rows = (auto.seedDetail[conf]?.[bracketId] || [])
+        .map(
+          (s) => `<tr>
+            <td>${s.seed}</td>
+            <td>${s.name}</td>
+            <td>${s.record}</td>
+            <td>${s.pointsFor.toFixed(1)}</td>
+            <td>${[s.how, s.tiebreak ? `won tiebreak on ${s.tiebreak}` : ""].filter(Boolean).join(" &middot; ")}</td>
+          </tr>`
+        )
+        .join("");
+      return `
+        <div style="overflow-x:auto;">
+          <table class="simple">
+            <thead><tr><th>${conf}</th><th>Owner</th><th>Rec</th><th>PF</th><th>How</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>`;
+    })
+    .join("");
+  return `
+    <h3 style="margin:18px 0 4px;color:var(--navy);font-size:1rem;">How the Seeds Were Set</h3>
+    <p class="page-lede" style="margin:0 0 10px;font-size:0.85rem;">Set automatically from final regular-season standings, with Week ${auto.rivalryWeek} rivalry games matched to each owner's permanent rival (Art. 8). Ties broken by Art. 10.2: head-to-head, points scored, rivalry win, division wins.</p>
+    ${tables}
+  `;
+}
+
+function renderBracketView(resolved, seeds, bracketId, auto = {}) {
   const hasAnySeed = Object.values(seeds || {}).some(Boolean);
   const templateNote = hasAnySeed
     ? ""
-    : `<div class="bracket-empty">This is the bracket format, shown with placeholder seed slots. Every matchup below fills in on its own once the season's seeds are locked in.</div>`;
+    : `<div class="bracket-empty">This is the bracket format, shown with placeholder seed slots. Seeds lock in automatically the moment Week ${
+        auto.rivalryWeek || 13
+      } (rivalry week) goes final, and every matchup below fills in from there.</div>`;
 
   const gamesById = Object.fromEntries(resolved.games.map((g) => [g.id, g]));
 
@@ -98,6 +134,7 @@ function renderBracketView(resolved, seeds, bracketId) {
       </div>
     </div>
     ${standingsHtml}
+    ${seedingHtml(auto, bracketId)}
   `;
 }
 
@@ -146,8 +183,9 @@ export async function afterRenderPlayoffs() {
   async function show(id) {
     view.innerHTML = `<div class="loading">Loading bracket...</div>`;
     const data = await loadBracketData(id);
-    const resolved = resolveBracket(data.seeds, data.games, id);
-    view.innerHTML = renderBracketView(resolved, data.seeds, id);
+    const auto = await autoBracket(id, data);
+    const resolved = resolveBracket(auto.seeds, auto.games, id);
+    view.innerHTML = renderBracketView(resolved, auto.seeds, id, auto);
     // Wait a frame so the browser has actually laid out the new nodes
     // before we measure them.
     requestAnimationFrame(() => requestAnimationFrame(drawBracketLines));

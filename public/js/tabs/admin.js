@@ -17,6 +17,7 @@ import { DEFAULT_RECORD_BOOK } from "../recordBookDefaults.js";
 import { getAllSleeperUsers, loadOwnerMap, saveOwnerMap, suggestOwner } from "../sleeper.js";
 import { getNflWeekResults } from "../nfl.js";
 import { resolveBracket, allSeedSlots, seedLabel, placeLabel, placeOffset, BRACKET_WEEKS } from "../bracketEngine.js";
+import { autoBracket } from "../autoBracket.js";
 
 function slugify(name) {
   return String(name || "")
@@ -134,7 +135,7 @@ async function renderAdminPanel(user) {
 
     <div class="panel admin-section">
       <h2 style="margin-top:0;border:none;color:var(--garnet);">5. Playoff Brackets &mdash; Winner's Bracket</h2>
-      <p>Assign who holds each seed (AFC/NFC 1-6), then enter each game's score as it's played. The rest of the bracket &mdash; and the final 1st-12th standings &mdash; fills in on its own. This is what shows up live on the public Playoff Brackets tab.</p>
+      <p>Fills in on its own: seeds come from the final regular-season standings (rivalry week corrected, Art. 9/10 tiebreakers) and each game's score comes from Sleeper once that week is final. You only need to touch this to override something, e.g. a playoff game tied on points (Sec. 10.1). Anything you save here wins over the automatic value.</p>
       <div id="bracket-editor-winners"></div>
     </div>
 
@@ -565,9 +566,13 @@ async function mountBracketEditor(containerId, bracketId, owners) {
   const container = document.getElementById(containerId);
   const snap = await getDoc(doc(db, "brackets", bracketId));
   const saved = snap.exists() ? snap.data() : {};
+  // Start from the auto-populated bracket (seeds from final standings, scores
+  // from Sleeper) merged under anything already saved, so the editor shows
+  // exactly what the public page shows. Saving locks these values in.
+  const auto = await autoBracket(bracketId, saved);
   const state = {
-    seeds: { ...(saved.seeds || {}) },
-    games: JSON.parse(JSON.stringify(saved.games || {})),
+    seeds: { ...auto.seeds },
+    games: JSON.parse(JSON.stringify(auto.games)),
   };
 
   function gameBoxHtml(g) {

@@ -5,7 +5,10 @@
 
 import { DRAFT_DATE, DRAFT_HOUR, DRAFT_MINUTE, PAST_CHAMPIONS, RIVALRY_WEEK } from "../data.js";
 import { chicagoTimeToUTC } from "../timezone.js";
-import { getStandings, getWeekScores, getNflState } from "../sleeper.js";
+import { getWeekScores, getNflState } from "../sleeper.js";
+// Standings come from the full regular-season engine so their order uses the
+// same Art. 10.2 tiebreakers as the playoff seeds.
+import { getStandings } from "../regularSeason.js";
 
 function draftCountdownHtml() {
   const draftAt = chicagoTimeToUTC(DRAFT_DATE, DRAFT_HOUR, DRAFT_MINUTE);
