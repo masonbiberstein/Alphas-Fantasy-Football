@@ -89,6 +89,40 @@ body {
 .tabs a:hover { background: rgba(255,255,255,0.08); }
 .tabs a.active { border-bottom-color: var(--gold-light); color: white; }
 
+/* Playoff Brackets: Winner's / Loser's switcher. Separate from .tabs so the
+   mobile rule that hides the top nav doesn't hide it too. */
+.bracket-switch {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 18px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: white;
+  max-width: 100%;
+}
+.bracket-switch a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  color: var(--navy);
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.bracket-switch a:hover { background: rgba(121, 36, 47, 0.08); }
+.bracket-switch a.active { background: var(--garnet); color: white; }
+.bracket-switch a:focus-visible { outline: 2px solid var(--gold-dark); outline-offset: 2px; }
+@media (max-width: 760px) {
+  .bracket-switch { display: flex; }
+  .bracket-switch a { flex: 1; padding: 0 10px; }
+}
+
 .app {
   max-width: 1150px;
   margin: 0 auto;

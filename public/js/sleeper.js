@@ -95,7 +95,16 @@ async function cachedJson(url, ttl = TTL_MS) {
   } catch (_) {
     /* sessionStorage disabled or full - just refetch */
   }
-  const res = await fetch(url);
+  // One retry after a short pause: a single dropped request (network blip,
+  // Sleeper hiccup) shouldn't blank the standings or stall the bracket.
+  let res;
+  try {
+    res = await fetch(url);
+    if (!res.ok && res.status >= 500) throw new Error(`Sleeper ${res.status}`);
+  } catch (_) {
+    await new Promise((r) => setTimeout(r, 600));
+    res = await fetch(url);
+  }
   if (!res.ok) throw new Error(`Sleeper ${res.status} for ${url}`);
   const v = await res.json();
   try {

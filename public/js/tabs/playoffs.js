@@ -29,9 +29,11 @@ export async function renderPlayoffs() {
   return `
     <h1>Playoff Brackets</h1>
     <p class="page-lede">Winner's &amp; Loser's brackets for weeks 14&ndash;17, shown live. Seeds are set automatically from the final regular-season standings, then every downstream matchup &mdash; and the final 1st&ndash;24th standings &mdash; fills in from Sleeper as each playoff week goes final.</p>
-    <div class="tabs" style="background:none;padding:0;margin-bottom:18px;border-bottom:1px solid var(--line);" id="bracket-tabs">
-      <a href="#" data-bracket="winners" class="active" style="color:var(--navy);">Winner's Bracket</a>
-      <a href="#" data-bracket="losers" style="color:var(--navy);">Loser's Bracket</a>
+    <!-- Own class, not .tabs: the mobile layout hides .tabs (the top nav) in
+         favor of the bottom bar, which also hid this switcher on phones. -->
+    <div class="bracket-switch" id="bracket-tabs" role="tablist" aria-label="Choose bracket">
+      <a href="#" data-bracket="winners" class="active" role="tab" aria-selected="true">Winner's Bracket</a>
+      <a href="#" data-bracket="losers" role="tab" aria-selected="false">Loser's Bracket</a>
     </div>
     <div class="panel" id="bracket-view"><div class="loading">Loading bracket...</div></div>
   `;
@@ -194,8 +196,12 @@ export async function afterRenderPlayoffs() {
   tabs.forEach((a) => {
     a.addEventListener("click", (e) => {
       e.preventDefault();
-      tabs.forEach((t) => t.classList.remove("active"));
+      tabs.forEach((t) => {
+        t.classList.remove("active");
+        t.setAttribute("aria-selected", "false");
+      });
       a.classList.add("active");
+      a.setAttribute("aria-selected", "true");
       show(a.dataset.bracket);
     });
   });
