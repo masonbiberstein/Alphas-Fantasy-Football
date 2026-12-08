@@ -146,6 +146,10 @@ export function resolveBracket(seeds, games, bracketId) {
       if (!Number.isNaN(sA) && !Number.isNaN(sB) && sA !== sB) {
         winner = sA > sB ? teamA : teamB;
         loser = sA > sB ? teamB : teamA;
+      } else if (sA === sB && (raw.tiebreak === "A" || raw.tiebreak === "B")) {
+        // Tied score settled by Sec. 10.1 (see autoBracket.js breakTie).
+        winner = raw.tiebreak === "A" ? teamA : teamB;
+        loser = raw.tiebreak === "A" ? teamB : teamA;
       }
     }
     const result = {
@@ -156,6 +160,7 @@ export function resolveBracket(seeds, games, bracketId) {
       teamB,
       scoreA: raw.scoreA ?? "",
       scoreB: raw.scoreB ?? "",
+      tiebreakBy: winner && raw.tiebreak ? raw.tiebreakBy || "tiebreaker" : null,
       winner,
       loser,
     };

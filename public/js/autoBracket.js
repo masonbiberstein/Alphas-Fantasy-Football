@@ -16,6 +16,24 @@ import { getPlayoffSeeds, getOwnerPointsForWeek } from "./regularSeason.js";
 
 const filled = (v) => v !== undefined && v !== null && v !== "";
 
+// Sec. 10.1: a tied game goes to most points by the starting QB, then the
+// starting kicker, then the whole bench. Returns { tiebreak: "A"|"B", tiebreakBy }
+// or null if every step is also tied (left for the commissioner).
+const TIEBREAK_STEPS = [
+  ["qb", "QB points"],
+  ["k", "kicker points"],
+  ["bench", "bench points"],
+];
+function breakTie(a, b) {
+  if (!a || !b) return null;
+  for (const [key, label] of TIEBREAK_STEPS) {
+    const da = Math.round(a[key] * 100);
+    const db = Math.round(b[key] * 100);
+    if (da !== db) return { tiebreak: da > db ? "A" : "B", tiebreakBy: label };
+  }
+  return null;
+}
+
 export async function autoBracket(bracketId, saved = {}) {
   const savedSeeds = saved.seeds || {};
   const savedGames = saved.games || {};
@@ -57,10 +75,16 @@ export async function autoBracket(bracketId, saved = {}) {
         const a = wp.points.get(g.teamA.name);
         const b = wp.points.get(g.teamB.name);
         if (a === undefined || b === undefined) continue;
-        games[g.id] = {
+        const next = {
           scoreA: filled(cur.scoreA) ? cur.scoreA : a.toFixed(2),
           scoreB: filled(cur.scoreB) ? cur.scoreB : b.toFixed(2),
         };
+        // Dead heat: settle it with Sec. 10.1 so the bracket still advances.
+        if (Number(next.scoreA) === Number(next.scoreB)) {
+          const tb = breakTie(wp.tiebreak.get(g.teamA.name), wp.tiebreak.get(g.teamB.name));
+          if (tb) Object.assign(next, tb);
+        }
+        games[g.id] = next;
         autoScored.add(g.id);
         changed = true;
       }

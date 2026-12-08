@@ -58,7 +58,7 @@ function pairWeek(week, rowsByLeague, teamsByKey, teamsByOwner, isRivalryWeek) {
     const byMatchup = new Map();
     for (const r of rows) {
       const k = `${leagueId}:${r.roster_id}`;
-      points.set(k, Number(r.points || 0));
+      points.set(k, rowPoints(r));
       if (r.matchup_id == null) continue;
       if (!byMatchup.has(r.matchup_id)) byMatchup.set(r.matchup_id, []);
       byMatchup.get(r.matchup_id).push(k);
@@ -315,20 +315,47 @@ function seedRow(r, seed, how) {
   };
 }
 
+// A roster's score for the week. A commissioner score override in Sleeper
+// lands in custom_points, which wins over the computed total.
+const rowPoints = (r) => Number(r.custom_points ?? r.points ?? 0);
+
+// Sec. 10.1 tiebreak inputs from one matchup row: starting QB points, starting
+// kicker points (0 when the lineup has no K slot, as in 2026), bench points.
+function tiebreakStats(r, rosterPositions) {
+  const starters = r.starters || [];
+  const sp = r.starters_points || [];
+  const slotPoints = (slot) =>
+    rosterPositions.reduce((sum, pos, i) => (pos === slot && i < sp.length ? sum + Number(sp[i] || 0) : sum), 0);
+  const onField = new Set(starters);
+  const bench = Object.entries(r.players_points || {}).reduce(
+    (sum, [pid, pts]) => (onField.has(pid) ? sum : sum + Number(pts || 0)),
+    0
+  );
+  return { qb: slotPoints("QB"), k: slotPoints("K"), bench };
+}
+
 // Points each owner scored in a given week (any week, incl. playoffs), keyed
-// by owner label. Used to auto-score bracket games. Every roster in both
-// leagues has a row every week, eliminated or not.
+// by owner label, plus their Sec. 10.1 tiebreak stats. Used to auto-score
+// bracket games. Every roster in both leagues has a row every week,
+// eliminated or not.
 export async function getOwnerPointsForWeek(week) {
   const [{ teamsByKey }, info] = await Promise.all([getRegularSeason(), getSeasonInfo()]);
-  const out = new Map();
+  const points = new Map();
+  const tiebreak = new Map();
   await Promise.all(
     SLEEPER_LEAGUES.map(async (cfg) => {
-      const rows = await getMatchups(cfg.leagueId, week, { final: info.isFinal(week) });
+      const [rows, league] = await Promise.all([
+        getMatchups(cfg.leagueId, week, { final: info.isFinal(week) }),
+        getLeague(cfg.leagueId),
+      ]);
+      const rosterPositions = league?.roster_positions || [];
       for (const r of rows) {
         const t = teamsByKey.get(`${cfg.leagueId}:${r.roster_id}`);
-        if (t) out.set(t.ownerLabel, Number(r.points || 0));
+        if (!t) continue;
+        points.set(t.ownerLabel, rowPoints(r));
+        tiebreak.set(t.ownerLabel, tiebreakStats(r, rosterPositions));
       }
     })
   );
-  return { points: out, final: info.isFinal(week) };
+  return { points, tiebreak, final: info.isFinal(week) };
 }

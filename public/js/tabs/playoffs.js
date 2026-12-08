@@ -56,7 +56,7 @@ function gameBoxHtml(g, bracketId) {
         <div class="bracket-team ${winA ? "winner" : ""} ${!g.teamA ? "tbd" : ""}" data-slot="a"><span>${nameA}</span>${g.scoreA !== "" ? `<span class="score">${g.scoreA}</span>` : ""}</div>
         <div class="bracket-team ${winB ? "winner" : ""} ${!g.teamB ? "tbd" : ""}" data-slot="b"><span>${nameB}</span>${g.scoreB !== "" ? `<span class="score">${g.scoreB}</span>` : ""}</div>
       </div>
-      <div class="bracket-node-week">Week ${tpl.week}</div>
+      <div class="bracket-node-week">Week ${tpl.week}${g.tiebreakBy ? ` &middot; won on ${g.tiebreakBy}` : ""}</div>
     </div>
   `;
 }
