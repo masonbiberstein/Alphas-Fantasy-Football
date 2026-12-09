@@ -270,8 +270,9 @@ export async function getStandings() {
 // Art. 9 seeding, per conference:
 //  Winner's bracket: each division winner gets a bye (seeds 1-2, ordered by
 //  the tiebreak chain), then the four best remaining records (seeds 3-6).
-//  Loser's bracket: of the other six, the best team in each division gets a
-//  bye (seeds 7-8), then the remaining four (seeds 9-12).
+//  Loser's bracket (Sec. 9.3 as revised 2026-12-09): the other six are seeded
+//  by record across the conference, no division placement; the top two get
+//  the byes (seeds 7-8), the rest are seeds 9-12.
 // Returns { complete, winners: {"AFC-1": name..}, losers: {...}, detail }.
 export async function getPlayoffSeeds() {
   const { info, records } = await getRegularSeason();
@@ -289,15 +290,13 @@ export async function getPlayoffSeeds() {
     const wildcards = rankRecords(confRecs.filter((r) => !divWinners.includes(r))).slice(0, 4);
     const winnersOrder = [...divWinners, ...wildcards];
     const rest = confRecs.filter((r) => !winnersOrder.includes(r));
-    const loserByes = rankRecords(best(rest));
-    const loserRest = rankRecords(rest.filter((r) => !loserByes.includes(r)));
-    const losersOrder = [...loserByes, ...loserRest];
+    const losersOrder = rankRecords(rest);
 
     winnersOrder.forEach((r, i) => (winners[`${conf}-${i + 1}`] = r.team.ownerLabel));
     losersOrder.forEach((r, i) => (losers[`${conf}-${i + 1}`] = r.team.ownerLabel));
     detail[conf] = {
       winners: winnersOrder.map((r, i) => seedRow(r, i + 1, i < divWinners.length ? "Division winner" : "Wild card")),
-      losers: losersOrder.map((r, i) => seedRow(r, i + 7, i < loserByes.length ? "Division best (bye)" : "")),
+      losers: losersOrder.map((r, i) => seedRow(r, i + 7, i < 2 ? "Bye" : "")),
     };
   }
   return { complete, rivalryWeek: info.rivalryWeek, winners, losers, detail };

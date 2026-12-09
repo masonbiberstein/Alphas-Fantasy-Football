@@ -141,7 +141,7 @@ export const RULES_ARTICLES = [
       <ul>
         <li><strong>Section 9.1:</strong> The playoffs will be separated into two different brackets: a Winner's bracket and a Loser's bracket.</li>
         <li><strong>Section 9.2:</strong> The Winner's bracket will consist of six teams from each conference. The winners of each division will receive an automatic bye. The 5-12 seeds will comprise of the four teams from each conference with the best record. Tiebreakers can be seen in Article 10, Section 2.</li>
-        <li><strong>Section 9.3:</strong> The Loser's bracket will consist of six teams from each conference. Of the teams not in the Winner's bracket, the team with the best record in each division will receive a bye. Of the remaining teams, the 5-12 seeds in the Loser's bracket will comprise of the four teams from each conference with the best record. Tiebreakers can be seen in Article 10, Section 2.</li>
+        <li><strong>Section 9.3:</strong> The Loser's bracket will consist of the six teams from each conference that are not in the Winner's bracket. Unlike the Winner's bracket, division placement will not be used to determine byes. The Loser's bracket will be seeded by record, and the two teams from each conference with the best record will receive a bye. Tiebreakers can be seen in Article 10, Section 2.</li>
       </ul>
       <p>The playoffs run weeks 14&ndash;17, with the Winner's bracket crowning 1st through 12th place and the Loser's bracket settling 13th through 24th. The full four-week bracket chart is one exhibit not reproduced cell-for-cell here &mdash;
       <a href="#playoffs" style="color:var(--garnet);font-weight:600;">see the live, up-to-date bracket on the Playoff Brackets tab</a>, which fills in automatically as the season plays out.</p>
@@ -451,6 +451,7 @@ export const RULES_ARTICLES = [
           <tr><td>August 29th, 2021</td><td>Revised the regular season schedule to 13 weeks. Revised the order of tiebreakers in Section 10.2. Added information about the revised punishment guidelines in Article 18. Revised the trade deadline to week 10 due to the extended regular season.</td></tr>
           <tr><td>September 2nd, 2022</td><td>Revised Article 7.2 and 7.3 to reflect the new week 12 regular season matchup.</td></tr>
           <tr><td>December 7th, 2022</td><td>Added Section 10.3 to clarify tiebreakers.</td></tr>
+          <tr><td>December 9th, 2026</td><td>Revised Section 9.3 so the Loser's bracket is seeded by record instead of division placement.</td></tr>
         </tbody>
       </table>
     `,

@@ -92,9 +92,15 @@ export async function autoBracket(bracketId, saved = {}) {
     }
   }
 
+  // Saved seeds that differ from the computed ones (a commissioner override).
+  const overriddenSeeds = Object.keys(autoSeeds).filter(
+    (k) => filled(savedSeeds[k]) && savedSeeds[k] !== autoSeeds[k]
+  );
+
   return {
     seeds,
     games,
+    overriddenSeeds,
     autoSeeded: Object.keys(autoSeeds).length > 0,
     seedsComplete: !!(seedInfo && seedInfo.complete),
     rivalryWeek: seedInfo?.rivalryWeek,

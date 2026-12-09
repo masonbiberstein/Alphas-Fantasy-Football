@@ -92,6 +92,11 @@ function seedingHtml(auto, bracketId) {
   return `
     <h3 style="margin:18px 0 4px;color:var(--navy);font-size:1rem;">How the Seeds Were Set</h3>
     <p class="page-lede" style="margin:0 0 10px;font-size:0.85rem;">Set automatically from final regular-season standings, with Week ${auto.rivalryWeek} rivalry games matched to each owner's permanent rival (Art. 8). Ties broken by Art. 10.2: head-to-head, points scored, rivalry win, division wins.</p>
+    ${
+      auto.overriddenSeeds && auto.overriddenSeeds.length
+        ? `<p class="page-lede" style="margin:0 0 10px;font-size:0.85rem;color:var(--garnet);">The commissioner has set ${auto.overriddenSeeds.length} seed${auto.overriddenSeeds.length === 1 ? "" : "s"} by hand; the bracket above uses those, so it differs from this table.</p>`
+        : ""
+    }
     ${tables}
   `;
 }
