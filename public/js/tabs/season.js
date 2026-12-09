@@ -4,9 +4,9 @@
 // degrades cleanly before the draft: unclaimed rosters show as "Open roster"
 // and records are 0-0.
 
-import { getAllTeams, getNflState, getRivalryGames } from "../sleeper.js";
+import { getAllTeams, getNflState, getRivalryGames, getLeagues } from "../sleeper.js";
 import { getStandings } from "../regularSeason.js";
-import { SLEEPER_LEAGUES, RIVALRY_WEEK } from "../data.js";
+import { RIVALRY_WEEK } from "../data.js";
 
 function recordStr(t) {
   return t.ties ? `${t.wins}-${t.losses}-${t.ties}` : `${t.wins}-${t.losses}`;
@@ -117,7 +117,9 @@ export async function renderSeason() {
   }
 
   const cards = groups.map(divisionCardHtml).join("");
-  const leagueLinks = SLEEPER_LEAGUES.map(
+  // Current season's leagues (follows Sleeper renewals), not the hard-coded ids.
+  const leagues = await getLeagues().catch(() => []);
+  const leagueLinks = leagues.map(
     (l) => `<a class="sleeper-link" href="${l.url}" target="_blank" rel="noopener">${l.name} on Sleeper &rarr;</a>`
   ).join("");
 

@@ -17,6 +17,10 @@ import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.13.0/firebase
 import { db } from "./firebase-init.js";
 import { resolveBracket, BRACKET_TEMPLATE, BRACKET_WEEKS } from "./bracketEngine.js";
 import { getPlayoffSeeds, getOwnerPointsForWeek } from "./regularSeason.js";
+import { getLeagues } from "./sleeper.js";
+
+// Bracket docs saved before they carried a season (the 2026 seeds) belong to 2026.
+const UNTAGGED_BRACKET_SEASON = "2026";
 
 const filled = (v) => v !== undefined && v !== null && v !== "";
 
@@ -38,7 +42,17 @@ function breakTie(a, b) {
   return null;
 }
 
-export async function autoBracket(bracketId, saved = {}) {
+export async function autoBracket(bracketId, savedDoc = {}) {
+  // A saved bracket only applies to its own season: once the leagues renew,
+  // last year's seeds and scores are ignored and the new season starts clean.
+  let season = "";
+  try {
+    season = (await getLeagues())[0]?.season || "";
+  } catch (_) {
+    /* fall through: treat the saved doc as current */
+  }
+  const savedSeason = String((savedDoc && savedDoc.season) || UNTAGGED_BRACKET_SEASON);
+  const saved = season && savedSeason !== season ? {} : savedDoc || {};
   const savedSeeds = saved.seeds || {};
   const savedGames = saved.games || {};
 
@@ -116,6 +130,7 @@ export async function autoBracket(bracketId, saved = {}) {
   );
 
   return {
+    season,
     seeds,
     games,
     overriddenSeeds,

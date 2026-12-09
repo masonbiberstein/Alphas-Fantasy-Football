@@ -13,8 +13,8 @@
 //   4. Rank with the Art. 10.2 tiebreakers and seed both brackets (Art. 9)
 //      as soon as rivalry week is final.
 
-import { getAllTeams, getNflState, getLeague, getMatchups } from "./sleeper.js";
-import { SLEEPER_LEAGUES, rivalOf } from "./data.js";
+import { getAllTeams, getNflState, getLeague, getLeagues, getMatchups } from "./sleeper.js";
+import { rivalOf } from "./data.js";
 
 const keyOf = (t) => `${t.leagueId}:${t.rosterId}`;
 
@@ -23,7 +23,8 @@ const keyOf = (t) => `${t.leagueId}:${t.rosterId}`;
 // Sleeper's playoff_week_start is the source of truth for where the regular
 // season ends (14 in 2026 -> weeks 1-13 regular, rivalry week = 13).
 export async function getSeasonInfo() {
-  const [state, league] = await Promise.all([getNflState(), getLeague(SLEEPER_LEAGUES[0].leagueId)]);
+  const [state, leagues] = await Promise.all([getNflState(), getLeagues()]);
+  const league = await getLeague(leagues[0].leagueId);
   const playoffStart = Number(league?.settings?.playoff_week_start) || 14;
   const season = Number(league?.season || state.season);
   const stateSeason = Number(state.season || season);
@@ -110,7 +111,7 @@ export function getRegularSeason() {
 }
 
 async function buildSeason() {
-  const [info, teams] = await Promise.all([getSeasonInfo(), getAllTeams()]);
+  const [info, teams, leagues] = await Promise.all([getSeasonInfo(), getAllTeams(), getLeagues()]);
   const teamsByKey = new Map(teams.map((t) => [keyOf(t), t]));
   const teamsByOwner = new Map(teams.filter((t) => t.canonicalOwner).map((t) => [t.canonicalOwner, t]));
 
@@ -122,7 +123,7 @@ async function buildSeason() {
   await Promise.all(
     weekNums.map(async (w) => {
       const rowsByLeague = await Promise.all(
-        SLEEPER_LEAGUES.map(async (cfg) => ({
+        leagues.map(async (cfg) => ({
           leagueId: cfg.leagueId,
           rows: await getMatchups(cfg.leagueId, w, { final: info.isFinal(w) }),
         }))
@@ -342,7 +343,7 @@ export async function getOwnerPointsForWeek(week) {
   const points = new Map();
   const tiebreak = new Map();
   await Promise.all(
-    SLEEPER_LEAGUES.map(async (cfg) => {
+    (await getLeagues()).map(async (cfg) => {
       const [rows, league] = await Promise.all([
         getMatchups(cfg.leagueId, week, { final: info.isFinal(week) }),
         getLeague(cfg.leagueId),

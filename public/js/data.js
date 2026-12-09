@@ -2,6 +2,11 @@
 // survivor picks, and payments live in Firestore (see firebase-init.js +
 // the tab modules) since those change over the season.
 
+// These are the FIRST-season (2026) Sleeper leagues. Don't edit them each year:
+// when the commissioner renews the leagues, sleeper.js getLeagues() finds the
+// new season's leagues on its own (Sleeper links each renewal back through
+// previous_league_id) and the whole site follows.
+//
 // Live 2026 data comes from Sleeper (the league moved off ESPN). Two leagues,
 // one per conference; each has two Sleeper "divisions" (1 and 2) that map onto
 // the app's four-division layout. The NFC league's own division-name metadata

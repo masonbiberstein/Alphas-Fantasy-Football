@@ -83,6 +83,10 @@ Rivals can be in different conferences (in 2026: Alex Burtin vs Grant Earwood, M
 - **Standings.** Once Sleeper has counted Week 13 in the records, the site removes the placeholder Week 13 game Sleeper scheduled for each team and counts the rivalry result instead (W-L and points against). If Sleeper already paired two rivals in the same league, nothing changes.
 - **Moving forward.** Nothing to do each year. If a member is replaced, put the new member's name in their seat in `RIVALRIES` (they inherit the rival, Sec. 16.2) and rerun the validator. When appending a finished season to `recordBookDefaults.js`, log the Week 13 rivalry games, not Sleeper's placeholder games.
 
+### New seasons (Sleeper renewals)
+
+Nothing to edit. When the commissioner renews the AFC and NFC leagues on Sleeper, each renewed league gets a new id that points back to last season's (`previous_league_id`). `getLeagues()` in `sleeper.js` starts from the 2026 leagues in `SLEEPER_LEAGUES` and follows those links forward, so standings, scoreboards, rivalry week and the brackets all switch to the new season by themselves. Per-roster name fixes (`SLEEPER_ROSTER_OWNER_OVERRIDE`) stay keyed to the 2026 league ids and carry over, since Sleeper keeps roster numbers on renewal. Saved brackets are stamped with their season, so last year's seeds never show up in the new year.
+
 ### Playoff auto-seeding
 
 `public/js/regularSeason.js` rebuilds the regular season game by game from Sleeper (with rivalry week re-paired by `RIVALRIES`, same rule as above), because seeding needs more than W-L:

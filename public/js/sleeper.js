@@ -149,6 +149,74 @@ export async function getMatchups(leagueId, week, { final = false } = {}) {
   return (await cachedJson(`${API}/league/${leagueId}/matchups/${week}`, final ? 10 * 60 * 1000 : TTL_MS)) || [];
 }
 
+// --- current leagues: follow Sleeper renewals -------------------------------
+// SLEEPER_LEAGUES (data.js) holds the leagues the site was first pointed at
+// (2026). Every season the commissioner renews them, and Sleeper gives each
+// renewed league a NEW league_id that records the old one as
+// previous_league_id. So instead of hand-editing ids each year, walk forward:
+// look up a member's leagues for the next season and take the one whose
+// previous_league_id is the current league. Repeats until there's no newer
+// league (up to 10 seasons). Before the renewal exists, nothing changes.
+
+const RENEWAL_TTL_MS = 6 * 60 * 60 * 1000; // renewals happen once a year; check a few times a day
+
+async function successorLeagueId(league) {
+  const nextSeason = Number(league?.season) + 1;
+  if (!nextSeason) return null;
+  let users = [];
+  try {
+    users = (await cachedJson(`${API}/league/${league.league_id}/users`, 10 * 60 * 1000)) || [];
+  } catch (_) {
+    return null;
+  }
+  // Commissioner first (they're the one who renews), then a few other members
+  // in case the commissioner changes hands with the renewal.
+  const candidates = [...users.filter((u) => u.is_owner), ...users.filter((u) => !u.is_owner)].slice(0, 4);
+  for (const u of candidates) {
+    try {
+      const theirs = await cachedJson(`${API}/user/${u.user_id}/leagues/nfl/${nextSeason}`, RENEWAL_TTL_MS);
+      const hit = (theirs || []).find((l) => l.previous_league_id === league.league_id);
+      if (hit) return hit.league_id;
+    } catch (_) {
+      /* try the next member */
+    }
+  }
+  return null;
+}
+
+let _leaguesPromise = null;
+
+// The current season's leagues, in SLEEPER_LEAGUES order, as config objects:
+// { ...config, leagueId (current), baseLeagueId (configured), season, url }.
+// Use this everywhere instead of SLEEPER_LEAGUES directly.
+export function getLeagues() {
+  if (_leaguesPromise) return _leaguesPromise;
+  _leaguesPromise = Promise.all(
+    SLEEPER_LEAGUES.map(async (cfg) => {
+      let id = cfg.leagueId;
+      let league = null;
+      for (let hop = 0; hop < 10; hop++) {
+        try {
+          league = await getLeague(id);
+        } catch (_) {
+          break; // keep the last league we could reach
+        }
+        const next = await successorLeagueId(league);
+        if (!next) break;
+        id = next;
+      }
+      return {
+        ...cfg,
+        leagueId: id,
+        baseLeagueId: cfg.leagueId,
+        season: String(league?.season || ""),
+        url: `https://sleeper.com/leagues/${id}`,
+      };
+    })
+  );
+  return _leaguesPromise;
+}
+
 // --- owner map (seed + Firestore override) -----------------------------------
 
 let _ownerMapCache = null;
@@ -186,6 +254,9 @@ async function leagueSnapshot(cfg) {
     const s = r.settings || {};
     return {
       leagueId: cfg.leagueId,
+      // Configured (first-season) league id: per-roster overrides are keyed by
+      // it so they carry over when the league renews (roster ids persist).
+      baseLeagueId: cfg.baseLeagueId || cfg.leagueId,
       conference: cfg.conference,
       divisionName: cfg.divisionNames[s.division] || `${cfg.conference} Division`,
       rosterId: r.roster_id,
@@ -223,17 +294,15 @@ export async function getAllTeams() {
 }
 
 async function resolveTeams() {
-  const [ownerMap, ...snaps] = await Promise.all([
-    loadOwnerMap(),
-    ...SLEEPER_LEAGUES.map(leagueSnapshot),
-  ]);
+  const leagues = await getLeagues();
+  const [ownerMap, ...snaps] = await Promise.all([loadOwnerMap(), ...leagues.map(leagueSnapshot)]);
   const teams = snaps.flatMap((s) => s.teams);
   for (const t of teams) {
     // A per-roster override (keyed by leagueId:rosterId) wins over everything -
     // it exists for co-managed teams where one Sleeper account holds two rosters
     // and the owner_id map alone would put the same person on both (Grant
     // Earwood's NFC team, primaried by Alex Burtin's account).
-    const override = SLEEPER_ROSTER_OWNER_OVERRIDE[`${t.leagueId}:${t.rosterId}`] || null;
+    const override = SLEEPER_ROSTER_OWNER_OVERRIDE[`${t.baseLeagueId}:${t.rosterId}`] || null;
     const mapped = t.ownerId ? ownerMap[t.ownerId] || null : null;
     // Fall back to a high-confidence auto-match so a new joiner links to their
     // history immediately, before the commissioner touches anything. Try both the
@@ -292,7 +361,7 @@ const outcome = (a, b) => Math.sign(cents(a) - cents(b));
 // Sleeper paired it with (by matchup_id). Keyed "leagueId:rosterId".
 async function weekIndex(week) {
   const perLeague = await Promise.all(
-    SLEEPER_LEAGUES.map(async (cfg) => {
+    (await getLeagues()).map(async (cfg) => {
       const m = await cachedJson(`${API}/league/${cfg.leagueId}/matchups/${week}`);
       return (m || []).map((x) => ({ ...x, leagueId: cfg.leagueId }));
     })
@@ -359,7 +428,7 @@ export async function getRivalryGames({ teams = null, withScores = true } = {}) 
 // Points For never changes: it's the same week-13 score either way.
 async function applyRivalryResults(teams, leagues) {
   const banked = new Set();
-  SLEEPER_LEAGUES.forEach((cfg, i) => {
+  (await getLeagues()).forEach((cfg, i) => {
     const s = leagues[i]?.settings || {};
     const playoffStart = Number(s.playoff_week_start || 0);
     // Only correct when week 13 is a regular-season week in Sleeper's eyes,
@@ -445,10 +514,11 @@ export async function getWeekScores(week) {
 // For the commissioner mapping editor: every human Sleeper account across both
 // leagues (deduped by owner_id), with enough context to identify who they are.
 export async function getAllSleeperUsers() {
-  const snaps = await Promise.all(SLEEPER_LEAGUES.map(leagueSnapshot));
+  const leagues = await getLeagues();
+  const snaps = await Promise.all(leagues.map(leagueSnapshot));
   const byOwner = new Map();
   snaps.forEach((snap, i) => {
-    const cfg = SLEEPER_LEAGUES[i];
+    const cfg = leagues[i];
     for (const t of snap.teams) {
       if (!t.ownerId) continue; // skip unclaimed rosters
       if (!byOwner.has(t.ownerId)) {

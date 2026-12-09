@@ -666,7 +666,8 @@ async function mountBracketEditor(containerId, bracketId, owners) {
       msg.textContent = "Saving...";
       msg.className = "form-msg";
       try {
-        await setDoc(doc(db, "brackets", bracketId), { seeds: state.seeds, games: state.games });
+        // Stamp the season so next year's site ignores this year's saved bracket.
+        await setDoc(doc(db, "brackets", bracketId), { seeds: state.seeds, games: state.games, season: auto.season || "" });
         msg.textContent = "Bracket saved.";
         msg.className = "form-msg success";
       } catch (err) {
