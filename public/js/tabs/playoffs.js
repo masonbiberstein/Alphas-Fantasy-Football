@@ -1,6 +1,6 @@
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 import { db } from "../firebase-init.js";
-import { resolveBracket, placeLabel, slotLabel, bracketEdges, BRACKET_TEMPLATE } from "../bracketEngine.js";
+import { resolveBracket, placeLabel, placeOffset, slotLabel, bracketEdges, BRACKET_TEMPLATE } from "../bracketEngine.js";
 import { autoBracket } from "../autoBracket.js";
 
 const TEMPLATE_BY_ID = Object.fromEntries(BRACKET_TEMPLATE.map((g) => [g.id, g]));
@@ -39,9 +39,11 @@ export async function renderPlayoffs() {
   `;
 }
 
-function placesBadge(tpl) {
+// Loser's bracket games decide places 13-24, so shift by the bracket's offset.
+function placesBadge(tpl, bracketId) {
   if (!tpl.places) return "";
-  const [a, b] = tpl.places;
+  const off = placeOffset(bracketId);
+  const [a, b] = tpl.places.map((n) => n + off);
   return `<div class="bracket-places-badge">${placeLabel(a)} &amp; ${placeLabel(b)} Place</div>`;
 }
 
@@ -62,7 +64,7 @@ function gameBoxHtml(g, bracketId, live) {
     : "";
   return `
     <div class="bracket-node" data-game="${g.id}">
-      ${placesBadge(tpl)}
+      ${placesBadge(tpl, bracketId)}
       <div class="bracket-matchup">
         <div class="bracket-team ${winA ? "winner" : ""} ${!g.teamA ? "tbd" : ""}" data-slot="a"><span>${nameA}</span>${scoreA !== "" ? `<span class="${scoreCls}">${scoreA}</span>` : ""}</div>
         <div class="bracket-team ${winB ? "winner" : ""} ${!g.teamB ? "tbd" : ""}" data-slot="b"><span>${nameB}</span>${scoreB !== "" ? `<span class="${scoreCls}">${scoreB}</span>` : ""}</div>
