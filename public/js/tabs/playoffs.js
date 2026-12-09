@@ -45,20 +45,29 @@ function placesBadge(tpl) {
   return `<div class="bracket-places-badge">${placeLabel(a)} &amp; ${placeLabel(b)} Place</div>`;
 }
 
-function gameBoxHtml(g, bracketId) {
+function gameBoxHtml(g, bracketId, live) {
   const tpl = TEMPLATE_BY_ID[g.id];
   const nameA = g.teamA ? g.teamA.name : slotLabel(bracketId, tpl.a);
   const nameB = g.teamB ? g.teamB.name : slotLabel(bracketId, tpl.b);
   const winA = g.winner && g.teamA && g.winner.seedKey === g.teamA.seedKey;
   const winB = g.winner && g.teamB && g.winner.seedKey === g.teamB.seedKey;
+  // In-progress week: live Sleeper points, no winner styling until final.
+  const scoreA = g.scoreA !== "" ? g.scoreA : live ? live.scoreA.toFixed(2) : "";
+  const scoreB = g.scoreB !== "" ? g.scoreB : live ? live.scoreB.toFixed(2) : "";
+  const scoreCls = live && g.scoreA === "" ? "score live" : "score";
+  const note = g.tiebreakBy
+    ? ` &middot; won on ${g.tiebreakBy}`
+    : live && g.scoreA === ""
+    ? ` &middot; <span class="bracket-live">Live</span>`
+    : "";
   return `
     <div class="bracket-node" data-game="${g.id}">
       ${placesBadge(tpl)}
       <div class="bracket-matchup">
-        <div class="bracket-team ${winA ? "winner" : ""} ${!g.teamA ? "tbd" : ""}" data-slot="a"><span>${nameA}</span>${g.scoreA !== "" ? `<span class="score">${g.scoreA}</span>` : ""}</div>
-        <div class="bracket-team ${winB ? "winner" : ""} ${!g.teamB ? "tbd" : ""}" data-slot="b"><span>${nameB}</span>${g.scoreB !== "" ? `<span class="score">${g.scoreB}</span>` : ""}</div>
+        <div class="bracket-team ${winA ? "winner" : ""} ${!g.teamA ? "tbd" : ""}" data-slot="a"><span>${nameA}</span>${scoreA !== "" ? `<span class="${scoreCls}">${scoreA}</span>` : ""}</div>
+        <div class="bracket-team ${winB ? "winner" : ""} ${!g.teamB ? "tbd" : ""}" data-slot="b"><span>${nameB}</span>${scoreB !== "" ? `<span class="${scoreCls}">${scoreB}</span>` : ""}</div>
       </div>
-      <div class="bracket-node-week">Week ${tpl.week}${g.tiebreakBy ? ` &middot; won on ${g.tiebreakBy}` : ""}</div>
+      <div class="bracket-node-week">Week ${tpl.week}${note}</div>
     </div>
   `;
 }
@@ -116,7 +125,7 @@ function renderBracketView(resolved, seeds, bracketId, auto = {}) {
       <div class="bracket-col">
         <div class="bracket-round-title">${col.label}</div>
         <div class="bracket-col-nodes">
-          ${col.ids.map((id) => gameBoxHtml(gamesById[id], bracketId)).join("")}
+          ${col.ids.map((id) => gameBoxHtml(gamesById[id], bracketId, (auto.liveScores || {})[id])).join("")}
         </div>
       </div>
     `
@@ -182,20 +191,32 @@ function drawBracketLines() {
 }
 
 let resizeHandler = null;
+let liveTimer = null;
 
 export async function afterRenderPlayoffs() {
   const tabs = document.querySelectorAll("#bracket-tabs a");
   const view = document.getElementById("bracket-view");
 
-  async function show(id) {
-    view.innerHTML = `<div class="loading">Loading bracket...</div>`;
+  let current = "winners";
+
+  async function show(id, { quiet = false } = {}) {
+    clearTimeout(liveTimer);
+    current = id;
+    if (!quiet) view.innerHTML = `<div class="loading">Loading bracket...</div>`;
     const data = await loadBracketData(id);
     const auto = await autoBracket(id, data);
+    if (!document.body.contains(view) || current !== id) return; // navigated away / switched
     const resolved = resolveBracket(auto.seeds, auto.games, id);
     view.innerHTML = renderBracketView(resolved, auto.seeds, id, auto);
     // Wait a frame so the browser has actually laid out the new nodes
     // before we measure them.
     requestAnimationFrame(() => requestAnimationFrame(drawBracketLines));
+    // Games in progress: refresh in place every minute while this page is open.
+    if (Object.keys(auto.liveScores || {}).length) {
+      liveTimer = setTimeout(() => {
+        if (document.body.contains(view)) show(current, { quiet: true });
+      }, 60 * 1000);
+    }
   }
 
   tabs.forEach((a) => {

@@ -356,5 +356,7 @@ export async function getOwnerPointsForWeek(week) {
       }
     })
   );
-  return { points, tiebreak, final: info.isFinal(week) };
+  const final = info.isFinal(week);
+  // live = the week in progress: scores are real but can still change.
+  return { points, tiebreak, final, live: !final && week === info.currentWeek };
 }

@@ -89,6 +89,20 @@ body {
 .tabs a:hover { background: rgba(255,255,255,0.08); }
 .tabs a.active { border-bottom-color: var(--gold-light); color: white; }
 
+/* Live (in-progress) playoff scores: shown but not yet a result. */
+.bracket-live {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--garnet);
+  color: white;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.score.live { color: var(--garnet); font-style: italic; }
+
 /* Playoff Brackets: Winner's / Loser's switcher. Separate from .tabs so the
    mobile rule that hides the top nav doesn't hide it too. */
 .bracket-switch {

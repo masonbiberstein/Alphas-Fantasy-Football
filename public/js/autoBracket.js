@@ -6,11 +6,15 @@
 //  - Scores: once a playoff week is final, every game whose two teams are
 //    known gets each side's real Sleeper score for that week. Filling one
 //    round reveals the next round's matchups, so this repeats until stable.
+//  - Live: during the week in progress, games get live Sleeper scores for
+//    display only (liveScores); nobody advances until the week is final.
 //
 // Commissioner-saved values (Firestore brackets/{id}) always win, key by key:
 // a saved seed or a saved score replaces the automatic one, so a manual fix
 // (e.g. a Sec. 10.1 tiebreak on a tied playoff game) is never overwritten.
 
+import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+import { db } from "./firebase-init.js";
 import { resolveBracket, BRACKET_TEMPLATE, BRACKET_WEEKS } from "./bracketEngine.js";
 import { getPlayoffSeeds, getOwnerPointsForWeek } from "./regularSeason.js";
 
@@ -51,9 +55,9 @@ export async function autoBracket(bracketId, saved = {}) {
 
   const games = JSON.parse(JSON.stringify(savedGames));
   const autoScored = new Set();
+  const weekPoints = new Map();
 
   if (Object.values(seeds).some(filled)) {
-    const weekPoints = new Map();
     await Promise.all(
       BRACKET_WEEKS.map(async (w) => {
         try {
@@ -92,6 +96,20 @@ export async function autoBracket(bracketId, saved = {}) {
     }
   }
 
+  // Live scores for the week in progress: shown on the bracket but never used
+  // to advance anyone (that waits for the week to go final, above).
+  const liveScores = {};
+  for (const g of resolveBracket(seeds, games, bracketId).games) {
+    const wp = weekPoints.get(g.week);
+    if (!wp || !wp.live || !g.teamA || !g.teamB) continue;
+    const cur = games[g.id] || {};
+    if (filled(cur.scoreA) || filled(cur.scoreB)) continue;
+    const a = wp.points.get(g.teamA.name);
+    const b = wp.points.get(g.teamB.name);
+    if (a === undefined || b === undefined || (a === 0 && b === 0)) continue; // not kicked off yet
+    liveScores[g.id] = { scoreA: a, scoreB: b };
+  }
+
   // Saved seeds that differ from the computed ones (a commissioner override).
   const overriddenSeeds = Object.keys(autoSeeds).filter(
     (k) => filled(savedSeeds[k]) && savedSeeds[k] !== autoSeeds[k]
@@ -106,5 +124,41 @@ export async function autoBracket(bracketId, saved = {}) {
     rivalryWeek: seedInfo?.rivalryWeek,
     seedDetail: seedInfo?.detail || null,
     autoScored,
+    liveScores,
   };
+}
+
+// Saved bracket doc (seeds + any commissioner-entered scores).
+export async function loadBracketDoc(id) {
+  const snap = await getDoc(doc(db, "brackets", id));
+  return snap.exists() ? snap.data() : { seeds: {}, games: {} };
+}
+
+// Every playoff game in a given week across both brackets, for the Home
+// scoreboard: { bracket, id, ownerA, ownerB, scoreA, scoreB, final, live }.
+// Sleeper's own playoff-week pairings don't match the league's brackets, so
+// the scoreboard uses these instead during weeks 14-17.
+export async function getPlayoffWeekGames(week) {
+  const out = [];
+  for (const id of ["winners", "losers"]) {
+    const auto = await autoBracket(id, await loadBracketDoc(id));
+    for (const g of resolveBracket(auto.seeds, auto.games, id).games) {
+      if (g.week !== week || !g.teamA || !g.teamB) continue;
+      const finalScore = filled(g.scoreA) && filled(g.scoreB);
+      const live = auto.liveScores[g.id];
+      out.push({
+        bracket: id,
+        id: g.id,
+        ownerA: g.teamA.name,
+        ownerB: g.teamB.name,
+        scoreA: finalScore ? Number(g.scoreA) : live ? live.scoreA : null,
+        scoreB: finalScore ? Number(g.scoreB) : live ? live.scoreB : null,
+        final: finalScore,
+        live: !finalScore && !!live,
+        tiebreakBy: g.tiebreakBy,
+        winner: g.winner ? (g.winner === g.teamA ? "A" : "B") : null,
+      });
+    }
+  }
+  return out;
 }

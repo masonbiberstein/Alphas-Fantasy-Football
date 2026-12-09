@@ -8,7 +8,8 @@ import { chicagoTimeToUTC } from "../timezone.js";
 import { getWeekScores, getNflState } from "../sleeper.js";
 // Standings come from the full regular-season engine so their order uses the
 // same Art. 10.2 tiebreakers as the playoff seeds.
-import { getStandings } from "../regularSeason.js";
+import { getStandings, getSeasonInfo } from "../regularSeason.js";
+import { getPlayoffWeekGames } from "../autoBracket.js";
 
 function draftCountdownHtml() {
   const draftAt = chicagoTimeToUTC(DRAFT_DATE, DRAFT_HOUR, DRAFT_MINUTE);
@@ -99,15 +100,18 @@ function scoreboardHtml(games, week) {
   const rows = games
     .map((g) => {
       const has = g.scoreA !== null && g.scoreB !== null;
-      const aWins = has && g.scoreA > g.scoreB;
-      const bWins = has && g.scoreB > g.scoreA;
+      // Playoff rows carry their own result (incl. a Sec. 10.1 tiebreak); a
+      // live playoff game shows scores but no winner until the week is final.
+      const decided = has && !g.live;
+      const aWins = g.winner ? g.winner === "A" : decided && g.scoreA > g.scoreB;
+      const bWins = g.winner ? g.winner === "B" : decided && g.scoreB > g.scoreA;
       return `
         <tr>
-          <td class="score-cell ${aWins ? "score-win" : has ? "score-loss" : ""}">
+          <td class="score-cell ${aWins ? "score-win" : decided ? "score-loss" : ""}">
             <span class="score-owner">${g.ownerA}${g.crossLeague ? ` <span class="conf-tag">${g.conferenceA}</span>` : ""}</span>
             <span class="score-value">${has ? g.scoreA.toFixed(1) : ""}</span>
           </td>
-          <td class="score-cell ${bWins ? "score-win" : has ? "score-loss" : ""}">
+          <td class="score-cell ${bWins ? "score-win" : decided ? "score-loss" : ""}">
             <span class="score-owner">${g.ownerB}${g.crossLeague ? ` <span class="conf-tag">${g.conferenceB}</span>` : ""}</span>
             <span class="score-value">${has ? g.scoreB.toFixed(1) : ""}</span>
           </td>
@@ -121,10 +125,26 @@ function scoreboardHtml(games, week) {
     </table>`;
 }
 
+// Playoff weeks: the Winner's and Loser's bracket games for this week, each
+// with live Sleeper scores while games are on and the result once final.
+function playoffScoreboardHtml(games) {
+  const section = (id, title) => {
+    const list = games.filter((g) => g.bracket === id);
+    if (!list.length) return "";
+    return `<p class="rivalry-note" style="margin-top:12px;"><strong>${title}</strong>${
+      list.some((g) => g.live) ? ` &middot; <span class="bracket-live">Live</span>` : ""
+    }</p>${scoreboardHtml(list)}`;
+  };
+  const body = section("winners", "Winner's Bracket") + section("losers", "Loser's Bracket");
+  return `${body || `<p class="page-lede" style="margin-top:10px;">This week's playoff matchups appear once the previous round is final.</p>`}
+    <p style="margin-top:8px;"><a class="sleeper-link" href="#playoffs">Full brackets &rarr;</a></p>`;
+}
+
 export async function renderHome() {
   let groups = [];
   let games = [];
   let week = 1;
+  let playoffWeek = false;
   try {
     const state = await getNflState();
     const inSeason = state.season_type === "regular" || state.season_type === "post";
@@ -134,9 +154,13 @@ export async function renderHome() {
     // point at the upcoming Week 1 instead of echoing a preseason number.
     week = inSeason ? state.display_week || state.week || 1 : 1;
     // No matchups exist before the regular season, so don't even ask.
+    // Playoff weeks: Sleeper's own pairings aren't the league's brackets, so
+    // show the real bracket games (with live scores) instead.
+    const info = inSeason ? await getSeasonInfo() : null;
+    playoffWeek = !!info && week >= info.playoffStart && week < info.playoffStart + 4;
     const [g, sc] = await Promise.all([
       getStandings(),
-      inSeason ? getWeekScores(week) : Promise.resolve([]),
+      !inSeason ? Promise.resolve([]) : playoffWeek ? getPlayoffWeekGames(week) : getWeekScores(week),
     ]);
     groups = g;
     games = sc;
@@ -158,9 +182,9 @@ export async function renderHome() {
     </div>
     ${groups.length ? standingsSnapshotHtml(groups) : `<p class="page-lede">Standings will appear here once the leagues are live on Sleeper.</p>`}
 
-    <h3 class="scores-heading">Week ${week} Scoreboard${week === RIVALRY_WEEK ? ` <span class="rivalry-pill">Rivalry Week</span>` : ""}</h3>
+    <h3 class="scores-heading">Week ${week} Scoreboard${week === RIVALRY_WEEK ? ` <span class="rivalry-pill">Rivalry Week</span>` : ""}${playoffWeek ? ` <span class="rivalry-pill">Playoffs</span>` : ""}</h3>
     ${week === RIVALRY_WEEK ? `<p class="rivalry-note">Every member plays their permanent rival. Cross-conference rivals can't meet inside Sleeper, so each side is scored on its own Week ${RIVALRY_WEEK} points and the result counts in the standings here.</p>` : ""}
-    ${scoreboardHtml(games, week)}
+    ${playoffWeek ? playoffScoreboardHtml(games) : scoreboardHtml(games, week)}
 
     <h2>Past Champions</h2>
     <div class="champions-grid">${championsHtml}</div>
