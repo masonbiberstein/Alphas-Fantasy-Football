@@ -5,7 +5,7 @@
 //
 // Bump CACHE_VERSION whenever the shell assets change so old caches are purged.
 
-const CACHE_VERSION = "affl-v13";
+const CACHE_VERSION = "affl-v14";
 const SHELL = [
   "/",
   "/index.html",

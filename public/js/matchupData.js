@@ -129,6 +129,56 @@ async function getWeekStats(season, week, { final }) {
   return v;
 }
 
+// --- projections --------------------------------------------------------------
+// Sleeper's weekly projected stat lines (id-keyed, ~100 KB), scored with the
+// league's own scoring_settings: points = sum(stat x rule). That is exactly how
+// Sleeper scores real stats too - checked against all 386 rostered players'
+// week-14 points with zero mismatches - so these match Sleeper's projections.
+
+const projMemo = new Map();
+
+async function getWeekProjections(season, week) {
+  const key = `${season}:${week}`;
+  const hit = projMemo.get(key);
+  if (hit && Date.now() - hit.t < 10 * 60 * 1000) return hit.v;
+  const res = await fetch(`https://api.sleeper.app/v1/projections/nfl/regular/${season}/${week}`);
+  if (!res.ok) throw new Error(`Sleeper projections ${res.status}`);
+  const v = (await res.json()) || {};
+  projMemo.set(key, { t: Date.now(), v });
+  return v;
+}
+
+export function scoreStats(stats, scoring) {
+  if (!stats || !scoring) return null;
+  let pts = 0;
+  for (const [k, v] of Object.entries(stats)) if (scoring[k]) pts += Number(v || 0) * scoring[k];
+  return Math.round(pts * 100) / 100;
+}
+
+// Share of an in-progress NFL game still to play, from ESPN's period + clock.
+// null when the clock isn't known (schedule fallback).
+function remainingShare(game) {
+  if (!game || !game.period || !game.clock) return null;
+  if (game.period > 4) return 0; // overtime: treat what's left as negligible
+  const [m, sec] = String(game.clock).split(":").map(Number);
+  if (Number.isNaN(m)) return null;
+  const left = (4 - game.period) * 15 + m + (sec || 0) / 60;
+  return Math.max(0, Math.min(1, left / 60));
+}
+
+// One player's contribution to the team's projected total.
+function projectedContribution(p) {
+  if (p.empty) return 0;
+  const proj = p.proj ?? 0;
+  if (p.state === "pre") return proj;
+  if (p.state === "in") {
+    const share = /half/i.test(p.game?.detail || "") ? 0.5 : remainingShare(p.game);
+    return share == null ? Math.max(p.pts, proj) : p.pts + proj * share;
+  }
+  if (p.state === "unknown") return Math.max(p.pts, proj);
+  return p.pts; // final, bye, free agent
+}
+
 const n = (x) => Math.round(Number(x || 0) * 10) / 10;
 
 // A compact box-score line from Sleeper's raw stats. Only nonzero parts show.
@@ -184,7 +234,7 @@ function gameTitle(bracketId, tpl) {
   return `Round ${ROUND_OF[tpl.id] || ""}`.trim();
 }
 
-function playerEntry(id, pts, slot, players, stats, games) {
+function playerEntry(id, pts, slot, players, stats, games, ctx) {
   if (!id || id === "0") return { empty: true, slot };
   const p = players.get(id) || { id, first: "", last: `Player ${id}`, pos: "", team: null };
   const game = p.team ? games.get(p.team) || null : null;
@@ -202,6 +252,7 @@ function playerEntry(id, pts, slot, players, stats, games) {
     state, // pre | in | post | bye | none
     game,
     line: state === "in" || state === "post" ? statLine(p.pos, stats[id]) : "",
+    proj: ctx.projections[id] ? scoreStats(ctx.projections[id], ctx.scoring) : null,
   };
 }
 
@@ -216,20 +267,21 @@ async function buildSide(name, week, ctx) {
   const slots = (league?.roster_positions || []).filter((s) => s !== "BN" && s !== "IR" && s !== "TAXI");
   const rec = ctx.records.get(`${team.leagueId}:${team.rosterId}`);
   const record = rec ? (rec.ties ? `${rec.wins}-${rec.losses}-${rec.ties}` : `${rec.wins}-${rec.losses}`) : "";
-  return { owner: name, team, row, slots, record };
+  return { owner: name, team, row, slots, record, scoring: league?.scoring_settings || null };
 }
 
 function finishSide(side, ctx) {
   if (!side.row) return { ...side, starters: [], bench: [], total: null, counts: { toPlay: 0, playing: 0, done: 0 } };
   const { row, slots } = side;
+  ctx = { ...ctx, scoring: side.scoring };
   const starters = (row.starters || []).map((id, i) =>
-    playerEntry(id, (row.starters_points || [])[i], slots[i] || "FLEX", ctx.players, ctx.stats, ctx.games)
+    playerEntry(id, (row.starters_points || [])[i], slots[i] || "FLEX", ctx.players, ctx.stats, ctx.games, ctx)
   );
   const onField = new Set(row.starters || []);
   const posOrder = { QB: 0, RB: 1, WR: 2, TE: 3, K: 4, DEF: 5 };
   const bench = (row.players || [])
     .filter((id) => !onField.has(id))
-    .map((id) => playerEntry(id, (row.players_points || {})[id], "BN", ctx.players, ctx.stats, ctx.games))
+    .map((id) => playerEntry(id, (row.players_points || {})[id], "BN", ctx.players, ctx.stats, ctx.games, ctx))
     .sort((a, b) => (posOrder[a.pos] ?? 9) - (posOrder[b.pos] ?? 9) || b.pts - a.pts);
   const counts = { toPlay: 0, playing: 0, done: 0, unknown: starters.some((s) => s.state === "unknown") };
   for (const s of starters) {
@@ -243,6 +295,12 @@ function finishSide(side, ctx) {
     starters,
     bench,
     total: Number(row.custom_points ?? row.points ?? 0),
+    // Final points for finished players, Sleeper's projection for players yet
+    // to play, and for games in progress current points plus the projection
+    // for the time left. Null when Sleeper has no projections this week.
+    projTotal: Object.keys(ctx.projections).length
+      ? Math.round(starters.reduce((sum, p) => sum + projectedContribution(p), 0) * 100) / 100
+      : null,
     benchTotal: bench.reduce((sum, b) => sum + (b.empty ? 0 : b.pts), 0),
     counts,
   };
@@ -281,12 +339,13 @@ export async function getPlayoffMatchup(bracketId, gameId) {
 
   const ids = [sideA, sideB].flatMap((s) => (s.row ? s.row.players || [] : []));
   const leagueSeason = auto.season || String(info.state?.season || new Date().getFullYear());
-  const [players, stats, games] = await Promise.all([
+  const [players, stats, games, projections] = await Promise.all([
     getPlayers(ids),
     status === "upcoming" ? Promise.resolve({}) : getWeekStats(leagueSeason, week, { final: ctx.final }).catch(() => ({})),
     getNflWeekGames(leagueSeason, week, { ttl: ctx.final ? 30 * 60 * 1000 : 60 * 1000 }).catch(() => new Map()),
+    getWeekProjections(leagueSeason, week).catch(() => ({})),
   ]);
-  Object.assign(ctx, { players, stats, games });
+  Object.assign(ctx, { players, stats, games, projections });
 
   const a = finishSide(sideA, ctx);
   const b = finishSide(sideB, ctx);

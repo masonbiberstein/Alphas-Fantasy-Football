@@ -63,12 +63,15 @@ function playerCell(p, side) {
     </div>`;
 }
 
+// Sleeper's projection for the player, under the points.
+const projLine = (p) => (p.proj == null || p.state === "bye" || p.state === "none" ? "" : `<span class="mu-proj">proj ${p.proj.toFixed(1)}</span>`);
+
 function ptsCell(p, other, side) {
   if (!p || p.empty) return `<div class="mu-pts mu-${side}"></div>`;
-  if (p.state === "pre") return `<div class="mu-pts mu-${side} mu-pts-pending">&ndash;</div>`;
+  if (p.state === "pre") return `<div class="mu-pts mu-${side} mu-pts-pending">&ndash;${projLine(p)}</div>`;
   if (p.state === "bye" || p.state === "none") return `<div class="mu-pts mu-${side} mu-pts-pending">0.00</div>`;
   const better = other && !other.empty && p.pts > other.pts;
-  return `<div class="mu-pts mu-${side}${better ? " mu-better" : ""}">${p.pts.toFixed(2)}</div>`;
+  return `<div class="mu-pts mu-${side}${better ? " mu-better" : ""}">${p.pts.toFixed(2)}${projLine(p)}</div>`;
 }
 
 function rowHtml(a, b, slot) {
@@ -102,6 +105,7 @@ function sideHead(s, side, won, status) {
       ${t && t.teamName && t.teamName !== s.owner ? `<div class="mu-sub">${esc(t.teamName)}</div>` : ""}
       <div class="mu-sub">${[t?.conference, s.record].filter(Boolean).map(esc).join(" · ")}</div>
       <div class="mu-total">${s.total == null ? "&ndash;" : s.total.toFixed(2)}</div>
+      ${status !== "final" && s.projTotal != null ? `<div class="mu-proj-total">Proj ${s.projTotal.toFixed(1)}</div>` : ""}
       ${status === "final" ? "" : `<div class="mu-counts">${s.counts ? countsHtml(s.counts) : ""}</div>`}
       ${won ? `<div class="mu-won-tag">Winner</div>` : ""}
     </div>`;
@@ -151,6 +155,11 @@ function bodyHtml(m, benchOpen) {
         <div class="mu-pts mu-b">Pts</div><div class="mu-player mu-b">${esc(b.owner)}</div>
       </div>
       ${lineup || `<p class="mu-note">Lineups aren't available from Sleeper yet.</p>`}
+      ${
+        m.status !== "final" && a.projTotal != null
+          ? `<p class="mu-note mu-proj-note">Projections are Sleeper's, scored with league rules. Projected total = points already scored, plus the projection for players yet to play and for the time left in games underway.</p>`
+          : ""
+      }
     </section>
 
     ${

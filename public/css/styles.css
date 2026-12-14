@@ -1401,3 +1401,13 @@ a.bracket-link:focus-visible { outline: 2px solid var(--garnet); outline-offset:
   .mu-total { font-size: 2.4rem; }
   .mu-owner { font-size: 1.1rem; }
 }
+
+/* Projections (Sleeper's, scored with league rules) */
+.mu-proj { display: block; font-size: 0.62rem; font-weight: 600; color: var(--text-soft); line-height: 1.2; }
+.mu-better .mu-proj { color: var(--text-soft); }
+.mu-proj-total { margin-top: 3px; font-size: 0.78rem; font-weight: 700; color: var(--amber); font-variant-numeric: tabular-nums; }
+.mu-proj-note { text-align: left; font-size: 0.72rem; }
+@media (min-width: 640px) {
+  .mu-proj { font-size: 0.68rem; }
+  .mu-proj-total { font-size: 0.85rem; }
+}
