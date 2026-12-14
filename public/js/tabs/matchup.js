@@ -117,12 +117,17 @@ function statusPill(m) {
   return `<span class="mu-pill">Upcoming</span>`;
 }
 
-function barHtml(a, b) {
-  const ta = Math.max(0, a.total || 0);
-  const tb = Math.max(0, b.total || 0);
+// Garnet = left team's share, gold = right team's. Until the game is final
+// the split follows the projected totals (the same "Proj" numbers shown
+// under each score); once final it's the actual score.
+function barHtml(a, b, status) {
+  const useProj = status !== "final" && a.projTotal != null && b.projTotal != null;
+  const ta = Math.max(0, (useProj ? a.projTotal : a.total) || 0);
+  const tb = Math.max(0, (useProj ? b.projTotal : b.total) || 0);
   if (!ta && !tb) return "";
   const pa = Math.round((ta / (ta + tb)) * 1000) / 10;
-  return `<div class="mu-bar" aria-hidden="true"><span style="width:${pa}%"></span></div>`;
+  return `<div class="mu-bar" aria-hidden="true"><span style="width:${pa}%"></span></div>
+    <div class="mu-bar-label">${useProj ? `Projected: ${ta.toFixed(1)} &ndash; ${tb.toFixed(1)}` : `Final: ${ta.toFixed(2)} &ndash; ${tb.toFixed(2)}`}</div>`;
 }
 
 function bodyHtml(m, benchOpen) {
@@ -144,7 +149,7 @@ function bodyHtml(m, benchOpen) {
         <div class="mu-vs">vs</div>
         ${sideHead(b, "b", m.winner === "B", m.status)}
       </div>
-      ${barHtml(a, b)}
+      ${barHtml(a, b, m.status)}
       ${m.tiebreakBy ? `<p class="mu-note">Tied score; decided on ${esc(m.tiebreakBy)} (Sec. 10.1).</p>` : ""}
     </section>
 

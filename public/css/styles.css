@@ -1411,3 +1411,4 @@ a.bracket-link:focus-visible { outline: 2px solid var(--garnet); outline-offset:
   .mu-proj { font-size: 0.68rem; }
   .mu-proj-total { font-size: 0.85rem; }
 }
+.mu-bar-label { margin-top: 5px; text-align: center; font-size: 0.7rem; font-weight: 700; color: var(--text-soft); font-variant-numeric: tabular-nums; }
