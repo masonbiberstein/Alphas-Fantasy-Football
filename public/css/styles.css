@@ -1287,3 +1287,117 @@ a, button, summary, select, input, [role="button"] { -webkit-tap-highlight-color
 .ag-tie { background: var(--amber-bg); color: var(--amber); }
 .ag-pending, .ag-skip { background: var(--gray-bg); color: var(--text-soft); }
 .ag-summary { font-size: 0.85rem; color: var(--navy); margin: 12px 0; }
+
+/* ==========================================================================
+   Live matchup (#matchup/<bracket>/<game>): both lineups slot by slot.
+   Mobile first: the five-column row fits a 360px phone by using short
+   names ("C. Ward"); wider screens get full names and more breathing room.
+   ========================================================================== */
+
+/* Bracket boxes and Home playoff rows open the matchup. */
+a.bracket-link { display: block; color: inherit; text-decoration: none; transition: box-shadow 0.15s ease, border-color 0.15s ease; }
+a.bracket-link:hover { border-color: var(--gold-dark); box-shadow: var(--shadow-hover); }
+a.bracket-link:focus-visible { outline: 2px solid var(--garnet); outline-offset: 2px; }
+.bracket-open { color: var(--garnet); font-weight: 700; text-decoration: none; }
+.bracket-open:hover { text-decoration: underline; }
+.scores-table a.score-link { display: block; color: inherit; text-decoration: none; margin: -10px -16px; padding: 10px 16px; }
+.scores-table a.score-link:hover .score-owner { text-decoration: underline; }
+
+.mu-back { display: inline-block; margin-bottom: 12px; }
+#mu-body .panel { padding: 14px; margin-bottom: 14px; }
+
+.mu-kicker {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+  color: var(--text-soft); justify-content: center; text-align: center;
+}
+.mu-pill {
+  display: inline-block; padding: 0 7px; border-radius: 999px;
+  background: var(--gray-bg); color: var(--navy); font-size: 0.62rem; font-weight: 800;
+}
+.mu-pill-final { background: var(--navy); color: white; }
+
+.mu-score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 8px; margin-top: 12px; }
+.mu-vs { align-self: center; color: var(--text-soft); font-size: 0.8rem; font-weight: 700; padding-top: 18px; }
+.mu-side { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; }
+.mu-avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 2px solid var(--line); background: var(--gray-bg); }
+.mu-avatar-blank { display: inline-flex; align-items: center; justify-content: center; font-weight: 800; color: var(--garnet); }
+.mu-owner { margin-top: 6px; font-weight: 800; font-size: 0.95rem; line-height: 1.2; overflow-wrap: anywhere; }
+.mu-sub { font-size: 0.72rem; color: var(--text-soft); line-height: 1.35; overflow-wrap: anywhere; }
+.mu-total { margin-top: 6px; font-size: 1.9rem; font-weight: 800; color: var(--navy); font-variant-numeric: tabular-nums; line-height: 1; }
+.mu-won .mu-total { color: var(--green); }
+.mu-won .mu-avatar { border-color: var(--green); }
+.mu-won-tag { margin-top: 4px; font-size: 0.62rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--green); }
+.mu-counts { margin-top: 4px; font-size: 0.72rem; color: var(--text-soft); }
+.mu-counts strong { color: var(--navy); }
+
+.mu-bar { height: 6px; border-radius: 999px; background: var(--gold-light); overflow: hidden; margin-top: 14px; }
+.mu-bar span { display: block; height: 100%; background: var(--garnet); transition: width 0.4s ease; }
+.mu-note { margin: 10px 0 0; font-size: 0.8rem; color: var(--text-soft); text-align: center; }
+
+/* Lineup rows: player | pts | slot | pts | player */
+.mu-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 46px 34px 46px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.mu-row:first-child { border-top: none; }
+.mu-row-head {
+  padding: 0 0 6px; font-size: 0.66rem; font-weight: 800; text-transform: uppercase;
+  letter-spacing: 0.05em; color: var(--text-soft);
+}
+.mu-row-head .mu-player { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mu-player { min-width: 0; }
+.mu-b { text-align: right; }
+.mu-name { font-size: 0.85rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mu-full { display: none; }
+/* Meta and stat lines wrap rather than truncate: the box score is the point. */
+.mu-meta, .mu-line { font-size: 0.68rem; color: var(--text-soft); line-height: 1.35; overflow-wrap: anywhere; }
+.mu-line { color: var(--navy); opacity: 0.8; }
+.mu-empty .mu-name { color: var(--text-soft); font-style: italic; font-weight: 600; }
+.mu-bye .mu-name, .mu-none .mu-name { color: var(--text-soft); }
+.mu-inj { font-size: 0.6rem; font-weight: 800; color: var(--red); vertical-align: 1px; }
+.mu-dot {
+  display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--garnet);
+  margin-right: 5px; vertical-align: 1px; animation: mu-pulse 1.6s ease-in-out infinite;
+}
+@keyframes mu-pulse { 50% { opacity: 0.35; } }
+.mu-in .mu-meta { color: var(--garnet); font-weight: 700; }
+
+.mu-pts { font-size: 0.9rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--navy); }
+.mu-pts.mu-a { text-align: right; }
+.mu-pts.mu-b { text-align: left; }
+.mu-row-head .mu-pts { font-size: inherit; font-weight: inherit; color: inherit; }
+.mu-better { font-weight: 800; color: var(--green); }
+.mu-pts-pending { color: var(--text-soft); font-weight: 600; }
+.mu-slot {
+  justify-self: center; min-width: 30px; padding: 3px 0; border-radius: 6px;
+  background: var(--gray-bg); color: var(--navy); font-size: 0.6rem; font-weight: 800;
+  text-align: center; letter-spacing: 0.03em;
+}
+.mu-row-head .mu-slot { background: none; }
+
+.mu-bench summary {
+  font-weight: 800; font-size: 0.9rem; color: var(--navy); padding: 2px 0; list-style-position: inside;
+}
+.mu-bench[open] summary { margin-bottom: 6px; }
+.mu-bench-totals { float: right; font-weight: 700; color: var(--text-soft); font-variant-numeric: tabular-nums; font-size: 0.82rem; }
+.mu-bench .mu-row:first-of-type { border-top: 1px solid var(--line); }
+.mu-updated { font-size: 0.75rem; color: var(--text-soft); text-align: center; margin: 4px 0 0; }
+
+@media (min-width: 640px) {
+  #mu-body .panel { padding: 18px 22px; }
+  .mu-row { grid-template-columns: minmax(0, 1fr) 62px 44px 62px minmax(0, 1fr); gap: 8px; }
+  .mu-full { display: inline; }
+  .mu-short { display: none; }
+  .mu-name { font-size: 0.92rem; }
+  .mu-meta, .mu-line { font-size: 0.74rem; }
+  .mu-pts { font-size: 1rem; }
+  .mu-slot { font-size: 0.66rem; min-width: 38px; }
+  .mu-avatar { width: 56px; height: 56px; }
+  .mu-total { font-size: 2.4rem; }
+  .mu-owner { font-size: 1.1rem; }
+}

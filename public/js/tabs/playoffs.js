@@ -28,7 +28,7 @@ async function loadBracketData(id) {
 export async function renderPlayoffs() {
   return `
     <h1>Playoff Brackets</h1>
-    <p class="page-lede">Winner's &amp; Loser's brackets for weeks 14&ndash;17, shown live. Seeds are set automatically from the final regular-season standings, then every downstream matchup &mdash; and the final 1st&ndash;24th standings &mdash; fills in from Sleeper as each playoff week goes final.</p>
+    <p class="page-lede">Winner's &amp; Loser's brackets for weeks 14&ndash;17, shown live. Seeds are set automatically from the final regular-season standings, then every downstream matchup &mdash; and the final 1st&ndash;24th standings &mdash; fills in from Sleeper as each playoff week goes final. Tap any game to follow it live with both lineups.</p>
     <!-- Own class, not .tabs: the mobile layout hides .tabs (the top nav) in
          favor of the bottom bar, which also hid this switcher on phones. -->
     <div class="bracket-switch" id="bracket-tabs" role="tablist" aria-label="Choose bracket">
@@ -57,6 +57,8 @@ function gameBoxHtml(g, bracketId, live) {
   const scoreA = g.scoreA !== "" ? g.scoreA : live ? live.scoreA.toFixed(2) : "";
   const scoreB = g.scoreB !== "" ? g.scoreB : live ? live.scoreB.toFixed(2) : "";
   const scoreCls = live && g.scoreA === "" ? "score live" : "score";
+  // Both teams known: the box opens the live matchup (lineups + points).
+  const href = g.teamA && g.teamB ? `#matchup/${bracketId}/${g.id}` : "";
   const note = g.tiebreakBy
     ? ` &middot; won on ${g.tiebreakBy}`
     : live && g.scoreA === ""
@@ -65,11 +67,11 @@ function gameBoxHtml(g, bracketId, live) {
   return `
     <div class="bracket-node" data-game="${g.id}">
       ${placesBadge(tpl, bracketId)}
-      <div class="bracket-matchup">
+      <${href ? `a href="${href}" class="bracket-matchup bracket-link" aria-label="${g.teamA.name} vs ${g.teamB.name}, Week ${tpl.week}: open matchup"` : `div class="bracket-matchup"`}>
         <div class="bracket-team ${winA ? "winner" : ""} ${!g.teamA ? "tbd" : ""}" data-slot="a"><span>${nameA}</span>${scoreA !== "" ? `<span class="${scoreCls}">${scoreA}</span>` : ""}</div>
         <div class="bracket-team ${winB ? "winner" : ""} ${!g.teamB ? "tbd" : ""}" data-slot="b"><span>${nameB}</span>${scoreB !== "" ? `<span class="${scoreCls}">${scoreB}</span>` : ""}</div>
-      </div>
-      <div class="bracket-node-week">Week ${tpl.week}${note}</div>
+      </${href ? "a" : "div"}>
+      <div class="bracket-node-week">Week ${tpl.week}${note}${href ? ` &middot; <a class="bracket-open" href="${href}" tabindex="-1">Matchup &rsaquo;</a>` : ""}</div>
     </div>
   `;
 }
@@ -199,7 +201,10 @@ export async function afterRenderPlayoffs() {
   const tabs = document.querySelectorAll("#bracket-tabs a");
   const view = document.getElementById("bracket-view");
 
-  let current = "winners";
+  // #playoffs/losers opens straight to the Loser's bracket (the matchup
+  // page's back link uses it).
+  const fromHash = (location.hash.split("/")[1] || "").toLowerCase();
+  let current = fromHash === "losers" ? "losers" : "winners";
 
   async function show(id, { quiet = false } = {}) {
     clearTimeout(liveTimer);
@@ -230,6 +235,7 @@ export async function afterRenderPlayoffs() {
       });
       a.classList.add("active");
       a.setAttribute("aria-selected", "true");
+      history.replaceState(null, "", `#playoffs/${a.dataset.bracket}`);
       show(a.dataset.bracket);
     });
   });
@@ -242,5 +248,10 @@ export async function afterRenderPlayoffs() {
   };
   window.addEventListener("resize", resizeHandler);
 
-  await show("winners");
+  tabs.forEach((t) => {
+    const on = t.dataset.bracket === current;
+    t.classList.toggle("active", on);
+    t.setAttribute("aria-selected", on ? "true" : "false");
+  });
+  await show(current);
 }

@@ -105,15 +105,18 @@ function scoreboardHtml(games, week) {
       const decided = has && !g.live;
       const aWins = g.winner ? g.winner === "A" : decided && g.scoreA > g.scoreB;
       const bWins = g.winner ? g.winner === "B" : decided && g.scoreB > g.scoreA;
+      // Playoff games open the live matchup page (lineups + points).
+      const href = g.bracket && g.id ? `#matchup/${g.bracket}/${g.id}` : "";
+      const cell = (inner) => (href ? `<a class="score-link" href="${href}">${inner}</a>` : inner);
       return `
         <tr>
-          <td class="score-cell ${aWins ? "score-win" : decided ? "score-loss" : ""}">
+          <td class="score-cell ${aWins ? "score-win" : decided ? "score-loss" : ""}">${cell(`
             <span class="score-owner">${g.ownerA}${g.crossLeague ? ` <span class="conf-tag">${g.conferenceA}</span>` : ""}</span>
-            <span class="score-value">${has ? g.scoreA.toFixed(1) : ""}</span>
+            <span class="score-value">${has ? g.scoreA.toFixed(1) : ""}</span>`)}
           </td>
-          <td class="score-cell ${bWins ? "score-win" : decided ? "score-loss" : ""}">
+          <td class="score-cell ${bWins ? "score-win" : decided ? "score-loss" : ""}">${cell(`
             <span class="score-owner">${g.ownerB}${g.crossLeague ? ` <span class="conf-tag">${g.conferenceB}</span>` : ""}</span>
-            <span class="score-value">${has ? g.scoreB.toFixed(1) : ""}</span>
+            <span class="score-value">${has ? g.scoreB.toFixed(1) : ""}</span>`)}
           </td>
         </tr>`;
     })
@@ -137,7 +140,7 @@ function playoffScoreboardHtml(games) {
   };
   const body = section("winners", "Winner's Bracket") + section("losers", "Loser's Bracket");
   return `${body || `<p class="page-lede" style="margin-top:10px;">This week's playoff matchups appear once the previous round is final.</p>`}
-    <p style="margin-top:8px;"><a class="sleeper-link" href="#playoffs">Full brackets &rarr;</a></p>`;
+    <p style="margin-top:8px;"><a class="sleeper-link" href="#playoffs">Full brackets &rarr;</a> <span class="page-lede" style="font-size:0.82rem;">Tap a game for both lineups.</span></p>`;
 }
 
 export async function renderHome() {

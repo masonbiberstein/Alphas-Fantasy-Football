@@ -2,6 +2,7 @@ import { renderHome } from "./tabs/home.js";
 import { renderSurvivor, afterRenderSurvivor } from "./tabs/survivor.js";
 import { renderSeason } from "./tabs/season.js";
 import { renderPlayoffs, afterRenderPlayoffs } from "./tabs/playoffs.js";
+import { renderMatchup, afterRenderMatchup } from "./tabs/matchup.js";
 import { renderRecordBook, afterRenderRecordBook } from "./tabs/recordbook.js";
 import { renderPlayerProfiles, afterRenderPlayerProfiles } from "./tabs/playerprofiles.js";
 import { renderRules } from "./tabs/rules.js";
@@ -13,6 +14,7 @@ const routes = {
   survivor: { render: renderSurvivor, after: afterRenderSurvivor },
   season: { render: renderSeason },
   playoffs: { render: renderPlayoffs, after: afterRenderPlayoffs },
+  matchup: { render: renderMatchup, after: afterRenderMatchup },
   recordbook: { render: renderRecordBook, after: afterRenderRecordBook },
   playerprofiles: { render: renderPlayerProfiles, after: afterRenderPlayerProfiles },
   rules: { render: renderRules },
@@ -39,7 +41,8 @@ async function route() {
   const hash = fullHash.split("/")[0];
   const entry = routes[hash] || routes.home;
 
-  setActive(hash);
+  // A matchup page lives under Playoff Brackets in the nav.
+  setActive(hash === "matchup" ? "playoffs" : hash);
   closeMore();
 
   app.innerHTML = '<div class="loading">Loading...</div>';
