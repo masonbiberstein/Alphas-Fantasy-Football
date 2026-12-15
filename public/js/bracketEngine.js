@@ -80,7 +80,7 @@ export function bracketEdges() {
   TEMPLATE.forEach((g) => {
     ["a", "b"].forEach((slot) => {
       const ref = g[slot];
-      if (ref && (ref.win || ref.lose)) edges.push({ from: ref.win || ref.lose, to: g.id, slot });
+      if (ref && (ref.win || ref.lose)) edges.push({ from: ref.win || ref.lose, to: g.id, slot, kind: ref.win ? "win" : "lose" });
     });
   });
   return edges;

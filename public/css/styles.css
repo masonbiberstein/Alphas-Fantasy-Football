@@ -624,11 +624,13 @@ table.survivor-grid tr.eliminated-row td.name-cell { color: var(--red); }
 
 .bracket-tree {
   position: relative;
-  display: flex;
-  align-items: stretch;
-  gap: 56px;
+  display: grid;
+  column-gap: 34px;
+  row-gap: 10px;
   padding: 6px 4px 6px 2px;
 }
+.bracket-cell { position: relative; z-index: 1; align-self: center; min-width: 0; }
+.bracket-tree > .bracket-week-head { min-width: 0; }
 .bracket-lines {
   position: absolute;
   top: 0;
@@ -642,6 +644,106 @@ table.survivor-grid tr.eliminated-row td.name-cell { color: var(--red); }
   stroke: var(--gold-dark);
   stroke-width: 2;
 }
+.bracket-line.lose { stroke: var(--text-soft); stroke-dasharray: 5 4; stroke-width: 1.5; }
+
+/* Week headings over each column, like the league's bracket graphic. */
+.bracket-week-head {
+  align-self: end;
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--garnet);
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--garnet);
+}
+/* AFC / NFC half labels down the left edge of the main tree. */
+.bracket-conf {
+  grid-column: 1;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  align-self: center;
+  justify-self: center;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--text-soft);
+}
+.bracket-champion {
+  position: relative;
+  z-index: 1;
+  align-self: center;
+  padding: 16px 14px;
+  border-radius: 8px;
+  background: var(--garnet);
+  color: white;
+  font-weight: 800;
+  font-size: 1rem;
+  text-align: center;
+  box-shadow: var(--shadow);
+}
+.bracket-champion.empty { opacity: 0.85; min-height: 52px; }
+.bracket-bye {
+  font-size: 0.6rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--gold-dark);
+  margin-left: 4px;
+}
+
+.bracket-section-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 22px 0 10px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--gold-dark);
+}
+.bracket-section-head:first-of-type { margin-top: 4px; }
+.bracket-section-head h3 { margin: 0; color: var(--navy); font-size: 1.05rem; }
+.bracket-section-head span { color: var(--text-soft); font-size: 0.85rem; }
+
+/* Placement games: one card per place range, everyone who lost along the way. */
+.placement-grid {
+  display: grid;
+  align-items: start;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 14px;
+}
+.placement-group {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 12px 6px;
+  background: var(--gray-bg);
+  min-width: 0;
+}
+.placement-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-bottom: 6px; }
+.placement-title { font-weight: 800; color: var(--garnet); }
+.placement-from { font-size: 0.8rem; color: var(--text-soft); }
+.placement-group .bracket-tree { column-gap: 30px; }
+.bracket-swipe-hint { display: none; margin: 0 0 6px; font-size: 0.8rem; font-weight: 600; color: var(--text-soft); }
+@media (max-width: 760px) {
+  .bracket-swipe-hint { display: block; }
+  .placement-group { padding: 10px 8px 4px; }
+  .placement-group .bracket-tree { column-gap: 16px; }
+}
+
+/* Final standings, numbered top to bottom in two columns. */
+.final-standings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(6, auto);
+  gap: 6px 28px;
+}
+.final-standings li { display: flex; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.standing-place { width: 2.2em; text-align: right; font-weight: 800; color: var(--garnet); }
+.standing-name { font-weight: 600; min-height: 1.2em; }
 
 .bracket-col {
   position: relative;
@@ -702,7 +804,7 @@ table.survivor-grid tr.eliminated-row td.name-cell { color: var(--red); }
 .bracket-team:last-child { border-bottom: none; }
 .bracket-team.winner { background: var(--green-bg); font-weight: 700; color: var(--green); }
 .bracket-team.tbd { color: var(--text-soft); font-style: italic; }
-.bracket-team .seed { color: var(--text-soft); font-size: 0.75rem; margin-right: 6px; }
+.bracket-team .seed { color: var(--text-soft); font-size: 0.72rem; font-weight: 700; margin-right: 6px; min-width: 1.2em; display: inline-block; }
 .bracket-team .score { font-weight: 700; color: var(--navy); }
 .bracket-empty {
   color: var(--text-soft);

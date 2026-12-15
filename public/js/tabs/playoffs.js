@@ -6,19 +6,91 @@ import { autoBracket } from "../autoBracket.js";
 const TEMPLATE_BY_ID = Object.fromEntries(BRACKET_TEMPLATE.map((g) => [g.id, g]));
 const EDGES = bracketEdges();
 
-// Visual column layout for the bracket tree. This is grouped by true
-// dependency depth, not by NFL week - G13/G14 (the immediate placement-path
-// games) share a week with games several rounds further downstream (G19/G20),
-// so laying columns out by week would make some connector lines jump
-// backwards. Ordered within each column so the games that feed into each
-// other end up roughly near each other (AFC games, then NFC games, then the
-// 9th-12th consolation track last).
-const BRACKET_COLUMNS = [
-  { label: "Round 1", ids: ["G1", "G2", "G3", "G4"] },
-  { label: "Round 2", ids: ["G5", "G6", "G13", "G7", "G8", "G14"] },
-  { label: "Round 3", ids: ["G9", "G11", "G10", "G12", "G19", "G20"] },
-  { label: "Final Round", ids: ["G15", "G16", "G17", "G18"] },
+// Layout, modeled on the league's bracket graphic: one clean tree of the games
+// a team has to win to stay alive (Week 14 -> 15 -> 16 -> 17 -> champion), and
+// separately, the placement games for everyone who lost along the way. Each
+// game is [id, firstRow, rowSpan] on a grid, so every game sits level with the
+// games that feed it. Top half is AFC, bottom half NFC; the top two seeds per
+// conference skip Week 14 and enter in Week 15.
+const MAIN_TREE = {
+  rows: 8,
+  cols: [
+    { week: 14, games: [["G1", 1, 2], ["G2", 3, 2], ["G3", 5, 2], ["G4", 7, 2]] },
+    { week: 15, games: [["G5", 1, 2], ["G6", 3, 2], ["G7", 5, 2], ["G8", 7, 2]] },
+    { week: 16, games: [["G9", 1, 4], ["G10", 5, 4]] },
+    { week: 17, games: [["G15", 1, 8]] },
+  ],
+};
+
+// Lose once and you're out of the title race, but still playing for a place.
+// `places` are within the bracket (the Loser's bracket adds 12).
+const PLACEMENT_GROUPS = [
+  {
+    places: [3, 4],
+    from: "Week 16 losers",
+    tree: { rows: 1, cols: [{ week: 17, games: [["G16", 1, 1]] }] },
+  },
+  {
+    places: [5, 8],
+    from: "Week 15 losers",
+    tree: {
+      rows: 2,
+      cols: [
+        { week: 16, games: [["G11", 1, 1], ["G12", 2, 1]] },
+        { week: 17, games: [["G17", 1, 1], ["G18", 2, 1]] },
+      ],
+    },
+  },
+  {
+    places: [9, 12],
+    from: "Week 14 losers, off in Week 15",
+    tree: {
+      rows: 2,
+      cols: [
+        { week: 16, games: [["G13", 1, 1], ["G14", 2, 1]] },
+        { week: 17, games: [["G19", 1, 1], ["G20", 2, 1]] },
+      ],
+    },
+  },
 ];
+
+// Conference a game belongs to (both its seed slots trace back to one
+// conference), or "" once AFC and NFC meet.
+function gameConf(id, seen = new Set()) {
+  const tpl = TEMPLATE_BY_ID[id];
+  if (!tpl || seen.has(id)) return "";
+  seen.add(id);
+  const confs = new Set(
+    ["a", "b"].map((k) => {
+      const ref = tpl[k];
+      if (!ref) return "";
+      return ref.conf || gameConf(ref.win || ref.lose, seen);
+    })
+  );
+  return confs.size === 1 ? [...confs][0] : "";
+}
+
+const lastName = (n) => String(n).trim().split(/\s+/).slice(-1)[0];
+
+// What to show in a slot whose team isn't known yet. Seed slots read "AFC 4";
+// downstream slots say where the team comes from ("Loser of Burtin / Hines",
+// or "Loser, Wk 15 AFC" before that game is even set).
+function pendingLabel(bracketId, ref, gamesById) {
+  if (!ref) return "TBD";
+  if (ref.conf) return slotLabel(bracketId, ref);
+  const src = gamesById[ref.win || ref.lose];
+  const word = ref.win ? "Winner" : "Loser";
+  if (src && src.teamA && src.teamB) return `${word} of ${lastName(src.teamA.name)} / ${lastName(src.teamB.name)}`;
+  const conf = gameConf(ref.win || ref.lose);
+  return `${word}, Wk ${src ? src.week : ""}${conf ? ` ${conf}` : ""}`;
+}
+
+// Seed number shown beside a name ("1", or "7" in the Loser's bracket).
+function seedTag(team, bracketId) {
+  if (!team || !team.seedKey) return "";
+  const pos = Number(team.seedKey.split("-")[1]);
+  return `<span class="seed">${pos + (bracketId === "losers" ? 6 : 0)}</span>`;
+}
 
 async function loadBracketData(id) {
   const snap = await getDoc(doc(db, "brackets", id));
@@ -47,10 +119,12 @@ function placesBadge(tpl, bracketId) {
   return `<div class="bracket-places-badge">${placeLabel(a)} &amp; ${placeLabel(b)} Place</div>`;
 }
 
-function gameBoxHtml(g, bracketId, live) {
+function gameBoxHtml(g, bracketId, live, gamesById, { showBadge = true } = {}) {
   const tpl = TEMPLATE_BY_ID[g.id];
-  const nameA = g.teamA ? g.teamA.name : slotLabel(bracketId, tpl.a);
-  const nameB = g.teamB ? g.teamB.name : slotLabel(bracketId, tpl.b);
+  // A seeded team entering after Week 14 had a bye.
+  const bye = (ref) => (ref && ref.conf && tpl.week > 14 ? ` <span class="bracket-bye">bye</span>` : "");
+  const nameA = g.teamA ? `${seedTag(g.teamA, bracketId)}${g.teamA.name}${bye(tpl.a)}` : pendingLabel(bracketId, tpl.a, gamesById);
+  const nameB = g.teamB ? `${seedTag(g.teamB, bracketId)}${g.teamB.name}${bye(tpl.b)}` : pendingLabel(bracketId, tpl.b, gamesById);
   const winA = g.winner && g.teamA && g.winner.seedKey === g.teamA.seedKey;
   const winB = g.winner && g.teamB && g.winner.seedKey === g.teamB.seedKey;
   // In-progress week: live Sleeper points, no winner styling until final.
@@ -66,12 +140,12 @@ function gameBoxHtml(g, bracketId, live) {
     : "";
   return `
     <div class="bracket-node" data-game="${g.id}">
-      ${placesBadge(tpl, bracketId)}
+      ${showBadge ? placesBadge(tpl, bracketId) : ""}
       <${href ? `a href="${href}" class="bracket-matchup bracket-link" aria-label="${g.teamA.name} vs ${g.teamB.name}, Week ${tpl.week}: open matchup"` : `div class="bracket-matchup"`}>
         <div class="bracket-team ${winA ? "winner" : ""} ${!g.teamA ? "tbd" : ""}" data-slot="a"><span>${nameA}</span>${scoreA !== "" ? `<span class="${scoreCls}">${scoreA}</span>` : ""}</div>
         <div class="bracket-team ${winB ? "winner" : ""} ${!g.teamB ? "tbd" : ""}" data-slot="b"><span>${nameB}</span>${scoreB !== "" ? `<span class="${scoreCls}">${scoreB}</span>` : ""}</div>
       </${href ? "a" : "div"}>
-      <div class="bracket-node-week">Week ${tpl.week}${note}${href ? ` &middot; <a class="bracket-open" href="${href}" tabindex="-1">Matchup &rsaquo;</a>` : ""}</div>
+      <div class="bracket-node-week">${note.replace(/^ &middot; /, "")}${note && href ? " &middot; " : ""}${href ? `<a class="bracket-open" href="${href}" tabindex="-1">Matchup &rsaquo;</a>` : ""}</div>
     </div>
   `;
 }
@@ -123,39 +197,91 @@ function renderBracketView(resolved, seeds, bracketId, auto = {}) {
       } (rivalry week) goes final, and every matchup below fills in from there.</div>`;
 
   const gamesById = Object.fromEntries(resolved.games.map((g) => [g.id, g]));
+  const live = auto.liveScores || {};
+  const off = placeOffset(bracketId);
+  const box = (id, opts) => gameBoxHtml(gamesById[id], bracketId, live[id], gamesById, opts);
 
-  const columnsHtml = BRACKET_COLUMNS.map(
-    (col) => `
-      <div class="bracket-col">
-        <div class="bracket-round-title">${col.label}</div>
-        <div class="bracket-col-nodes">
-          ${col.ids.map((id) => gameBoxHtml(gamesById[id], bracketId, (auto.liveScores || {})[id])).join("")}
+  // Main tree + the champion (13th place in the Loser's bracket).
+  const final = gamesById.G15;
+  const topLabel = bracketId === "losers" ? `${placeLabel(1 + off)} Place` : "Champion";
+  const mainHtml = treeHtml("bracket-main", MAIN_TREE, (id) => box(id, { showBadge: false }), {
+    lead: `
+      <div class="bracket-conf" style="grid-row:2 / span 4">AFC</div>
+      <div class="bracket-conf" style="grid-row:6 / span 4">NFC</div>`,
+    tail: `
+      <div class="bracket-week-head" style="grid-column:${MAIN_TREE.cols.length + 2};grid-row:1">${topLabel}</div>
+      <div class="bracket-champion ${final.winner ? "" : "empty"}" data-game="CHAMP" style="grid-column:${MAIN_TREE.cols.length + 2};grid-row:2 / span 8">
+        ${final.winner ? final.winner.name : "&nbsp;"}
+      </div>`,
+  });
+
+  const placementHtml = PLACEMENT_GROUPS.map((grp) => {
+    const [lo, hi] = grp.places.map((n) => n + off);
+    return `
+      <div class="placement-group">
+        <div class="placement-head">
+          <span class="placement-title">Playing for ${placeLabel(lo)}${hi - lo > 1 ? `&ndash;${placeLabel(hi)}` : ""}</span>
+          <span class="placement-from">${grp.from}</span>
         </div>
-      </div>
-    `
-  ).join("");
+        <div class="bracket-scroll">${treeHtml(`bracket-place-${grp.places[0]}`, grp.tree, (id) => box(id), { colMin: 122 })}</div>
+      </div>`;
+  }).join("");
 
-  const standingsHtml = resolved.standings.length
-    ? `
-      <h3 style="margin:18px 0 8px;color:var(--navy);font-size:1rem;">Final Standings</h3>
-      <table class="simple">
-        <thead><tr><th>Place</th><th>Owner</th></tr></thead>
-        <tbody>${resolved.standings.map((s) => `<tr><td>${placeLabel(s.place)}</td><td>${s.name}</td></tr>`).join("")}</tbody>
-      </table>
-    `
-    : "";
+  // Final standings, numbered like the league graphic: every place listed,
+  // names filling in as the placement games finish.
+  const byPlace = new Map(resolved.standings.map((s) => [s.place, s.name]));
+  const standingRows = Array.from({ length: 12 }, (_, i) => i + 1 + off)
+    .map((p) => `<li><span class="standing-place">${p}.</span><span class="standing-name">${byPlace.get(p) || ""}</span></li>`)
+    .join("");
 
   return `
     ${templateNote}
-    <div class="bracket-scroll">
-      <div class="bracket-tree" id="bracket-tree">
-        <svg class="bracket-lines" id="bracket-lines"></svg>
-        ${columnsHtml}
-      </div>
+    <div class="bracket-section-head">
+      <h3>${bracketId === "losers" ? "Loser's Bracket" : "Winner's Bracket"}</h3>
+      <span>Win and advance. Week 17's winner takes ${bracketId === "losers" ? placeLabel(1 + off) : "the title"}.</span>
     </div>
-    ${standingsHtml}
+    <p class="bracket-swipe-hint">Swipe sideways for Weeks 15&ndash;17 &rarr;</p>
+    <div class="bracket-scroll">${mainHtml}</div>
+
+    <div class="bracket-section-head placement">
+      <h3>Placement Games</h3>
+      <span>Lose and you're out of the ${bracketId === "losers" ? `race for ${placeLabel(1 + off)}` : "title race"}, but still playing for a final spot.</span>
+    </div>
+    <div class="placement-grid">${placementHtml}</div>
+
+    <div class="bracket-section-head">
+      <h3>Final Standings</h3>
+    </div>
+    <ol class="final-standings">${standingRows}</ol>
     ${seedingHtml(auto, bracketId)}
   `;
+}
+
+// One bracket tree on a CSS grid. Row 1 holds the week headings; each game
+// sits at its [firstRow, rowSpan] one row down, centered on that span so it
+// lines up with the games feeding it. Connector lines are drawn afterwards.
+function treeHtml(id, tree, renderBox, { lead = "", tail = "", colMin = 164 } = {}) {
+  const hasLead = !!lead;
+  const colOffset = hasLead ? 1 : 0;
+  const nCols = tree.cols.length + colOffset + (tail ? 1 : 0);
+  const cols = tree.cols
+    .map((col, ci) => {
+      const c = ci + 1 + colOffset;
+      const head = `<div class="bracket-week-head" style="grid-column:${c};grid-row:1">Week ${col.week}</div>`;
+      const games = col.games
+        .map(([gid, row, span]) => `<div class="bracket-cell" style="grid-column:${c};grid-row:${row + 1} / span ${span}">${renderBox(gid)}</div>`)
+        .join("");
+      return head + games;
+    })
+    .join("");
+  const template = [hasLead ? "28px" : "", ...Array(tree.cols.length).fill(`minmax(${colMin}px, 1fr)`), tail ? "minmax(120px, 0.55fr)" : ""]
+    .filter(Boolean)
+    .join(" ");
+  return `
+    <div class="bracket-tree" id="${id}" style="grid-template-columns:${template};grid-template-rows:auto repeat(${tree.rows}, minmax(84px, auto));--cols:${nCols}">
+      <svg class="bracket-lines"></svg>
+      ${lead}${cols}${tail}
+    </div>`;
 }
 
 // Draws the gold connector lines between a game box and whatever game(s) it
@@ -164,32 +290,40 @@ function renderBracketView(resolved, seeds, bracketId, auto = {}) {
 // so pixel-measuring after layout is far more robust than trying to hand-
 // tune flexbox spacing to line up every parent/child pair.
 function drawBracketLines() {
-  const container = document.getElementById("bracket-tree");
-  const svg = document.getElementById("bracket-lines");
-  if (!container || !svg) return;
+  document.querySelectorAll(".bracket-tree").forEach(drawTreeLines);
+}
 
+// Winner paths are solid; loser paths (into a placement game) are dashed.
+function drawTreeLines(container) {
+  const svg = container.querySelector(".bracket-lines");
+  if (!svg) return;
   const containerRect = container.getBoundingClientRect();
-  svg.setAttribute("width", container.scrollWidth);
-  svg.setAttribute("height", container.scrollHeight);
+  // Size from the visible box, not scrollWidth: scrollWidth includes this
+  // svg itself, so a once-too-wide svg would keep the tree too wide forever.
+  svg.setAttribute("width", container.clientWidth);
+  svg.setAttribute("height", container.clientHeight);
   svg.innerHTML = "";
 
-  EDGES.forEach((edge) => {
-    const fromEl = container.querySelector(`[data-game="${edge.from}"]`);
-    const toEl = container.querySelector(`[data-game="${edge.to}"] [data-slot="${edge.slot}"]`);
+  const edges = [...EDGES, { from: "G15", to: "CHAMP", slot: null, kind: "win" }];
+  edges.forEach((edge) => {
+    const fromEl = container.querySelector(`[data-game="${edge.from}"] .bracket-matchup`);
+    const toEl = container.querySelector(
+      edge.slot ? `[data-game="${edge.to}"] [data-slot="${edge.slot}"]` : `[data-game="${edge.to}"]`
+    );
     if (!fromEl || !toEl) return;
 
     const fromRect = fromEl.getBoundingClientRect();
     const toRect = toEl.getBoundingClientRect();
-
-    const startX = fromRect.right - containerRect.left + container.scrollLeft;
-    const startY = fromRect.top + fromRect.height / 2 - containerRect.top + container.scrollTop;
-    const endX = toRect.left - containerRect.left + container.scrollLeft;
-    const endY = toRect.top + toRect.height / 2 - containerRect.top + container.scrollTop;
-    const midX = startX + (endX - startX) / 2;
+    const startX = fromRect.right - containerRect.left;
+    const startY = fromRect.top + fromRect.height / 2 - containerRect.top;
+    const endX = toRect.left - containerRect.left;
+    const endY = toRect.top + toRect.height / 2 - containerRect.top;
+    // Loser paths turn later than winner paths so the two never overlap.
+    const midX = startX + (endX - startX) * (edge.kind === "lose" ? 0.7 : 0.4);
 
     const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
     path.setAttribute("d", `M ${startX},${startY} H ${midX} V ${endY} H ${endX}`);
-    path.setAttribute("class", "bracket-line");
+    path.setAttribute("class", `bracket-line${edge.kind === "lose" ? " lose" : ""}`);
     svg.appendChild(path);
   });
 }
