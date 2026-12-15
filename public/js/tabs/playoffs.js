@@ -16,7 +16,7 @@ const MAIN_TREE = {
   rows: 8,
   cols: [
     { week: 14, games: [["G1", 1, 2], ["G2", 3, 2], ["G3", 5, 2], ["G4", 7, 2]] },
-    { week: 15, games: [["G5", 1, 2], ["G6", 3, 2], ["G7", 5, 2], ["G8", 7, 2]] },
+    { week: 15, caption: "Top 2 seeds join", games: [["G5", 1, 2], ["G6", 3, 2], ["G7", 5, 2], ["G8", 7, 2]] },
     { week: 16, games: [["G9", 1, 4], ["G10", 5, 4]] },
     { week: 17, games: [["G15", 1, 8]] },
   ],
@@ -121,10 +121,8 @@ function placesBadge(tpl, bracketId) {
 
 function gameBoxHtml(g, bracketId, live, gamesById, { showBadge = true } = {}) {
   const tpl = TEMPLATE_BY_ID[g.id];
-  // A seeded team entering after Week 14 had a bye.
-  const bye = (ref) => (ref && ref.conf && tpl.week > 14 ? ` <span class="bracket-bye">bye</span>` : "");
-  const nameA = g.teamA ? `${seedTag(g.teamA, bracketId)}${g.teamA.name}${bye(tpl.a)}` : pendingLabel(bracketId, tpl.a, gamesById);
-  const nameB = g.teamB ? `${seedTag(g.teamB, bracketId)}${g.teamB.name}${bye(tpl.b)}` : pendingLabel(bracketId, tpl.b, gamesById);
+  const nameA = g.teamA ? `${seedTag(g.teamA, bracketId)}${g.teamA.name}` : pendingLabel(bracketId, tpl.a, gamesById);
+  const nameB = g.teamB ? `${seedTag(g.teamB, bracketId)}${g.teamB.name}` : pendingLabel(bracketId, tpl.b, gamesById);
   const winA = g.winner && g.teamA && g.winner.seedKey === g.teamA.seedKey;
   const winB = g.winner && g.teamB && g.winner.seedKey === g.teamB.seedKey;
   // In-progress week: live Sleeper points, no winner styling until final.
@@ -145,7 +143,7 @@ function gameBoxHtml(g, bracketId, live, gamesById, { showBadge = true } = {}) {
         <div class="bracket-team ${winA ? "winner" : ""} ${!g.teamA ? "tbd" : ""}" data-slot="a"><span>${nameA}</span>${scoreA !== "" ? `<span class="${scoreCls}">${scoreA}</span>` : ""}</div>
         <div class="bracket-team ${winB ? "winner" : ""} ${!g.teamB ? "tbd" : ""}" data-slot="b"><span>${nameB}</span>${scoreB !== "" ? `<span class="${scoreCls}">${scoreB}</span>` : ""}</div>
       </${href ? "a" : "div"}>
-      <div class="bracket-node-week">${note.replace(/^ &middot; /, "")}${note && href ? " &middot; " : ""}${href ? `<a class="bracket-open" href="${href}" tabindex="-1">Matchup &rsaquo;</a>` : ""}</div>
+      ${note ? `<div class="bracket-node-week">${note.replace(/^ &middot; /, "")}</div>` : ""}
     </div>
   `;
 }
@@ -211,14 +209,14 @@ function renderBracketView(resolved, seeds, bracketId, auto = {}) {
     tail: `
       <div class="bracket-week-head" style="grid-column:${MAIN_TREE.cols.length + 2};grid-row:1">${topLabel}</div>
       <div class="bracket-champion ${final.winner ? "" : "empty"}" data-game="CHAMP" style="grid-column:${MAIN_TREE.cols.length + 2};grid-row:2 / span 8">
-        ${final.winner ? final.winner.name : "&nbsp;"}
+        ${final.winner ? final.winner.name : "Week 17 winner"}
       </div>`,
   });
 
   const placementHtml = PLACEMENT_GROUPS.map((grp) => {
     const [lo, hi] = grp.places.map((n) => n + off);
     return `
-      <div class="placement-group">
+      <div class="placement-group${grp.places[1] - grp.places[0] === 1 ? " single" : ""}">
         <div class="placement-head">
           <span class="placement-title">Playing for ${placeLabel(lo)}${hi - lo > 1 ? `&ndash;${placeLabel(hi)}` : ""}</span>
           <span class="placement-from">${grp.from}</span>
@@ -267,14 +265,16 @@ function treeHtml(id, tree, renderBox, { lead = "", tail = "", colMin = 164 } = 
   const cols = tree.cols
     .map((col, ci) => {
       const c = ci + 1 + colOffset;
-      const head = `<div class="bracket-week-head" style="grid-column:${c};grid-row:1">Week ${col.week}</div>`;
+      const head = `<div class="bracket-week-head" style="grid-column:${c};grid-row:1">Week ${col.week}${
+        col.caption ? `<small>${col.caption}</small>` : ""
+      }</div>`;
       const games = col.games
         .map(([gid, row, span]) => `<div class="bracket-cell" style="grid-column:${c};grid-row:${row + 1} / span ${span}">${renderBox(gid)}</div>`)
         .join("");
       return head + games;
     })
     .join("");
-  const template = [hasLead ? "28px" : "", ...Array(tree.cols.length).fill(`minmax(${colMin}px, 1fr)`), tail ? "minmax(120px, 0.55fr)" : ""]
+  const template = [hasLead ? "28px" : "", ...Array(tree.cols.length).fill(`minmax(${colMin}px, 1fr)`), tail ? "minmax(104px, 0.45fr)" : ""]
     .filter(Boolean)
     .join(" ");
   return `
