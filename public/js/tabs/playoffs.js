@@ -13,12 +13,14 @@ const EDGES = bracketEdges();
 // games that feed it. Top half is AFC, bottom half NFC; the top two seeds per
 // conference skip Week 14 and enter in Week 15.
 const MAIN_TREE = {
-  rows: 8,
+  // Rows size to the game boxes; row 3 is a narrow gap between the AFC and
+  // NFC halves.
+  rows: ["auto", "auto", "14px", "auto", "auto"],
   cols: [
-    { week: 14, games: [["G1", 1, 2], ["G2", 3, 2], ["G3", 5, 2], ["G4", 7, 2]] },
-    { week: 15, caption: "Top 2 seeds join", games: [["G5", 1, 2], ["G6", 3, 2], ["G7", 5, 2], ["G8", 7, 2]] },
-    { week: 16, games: [["G9", 1, 4], ["G10", 5, 4]] },
-    { week: 17, games: [["G15", 1, 8]] },
+    { week: 14, games: [["G1", 1, 1], ["G2", 2, 1], ["G3", 4, 1], ["G4", 5, 1]] },
+    { week: 15, caption: "Top 2 seeds join", games: [["G5", 1, 1], ["G6", 2, 1], ["G7", 4, 1], ["G8", 5, 1]] },
+    { week: 16, games: [["G9", 1, 2], ["G10", 4, 2]] },
+    { week: 17, games: [["G15", 1, 5]] },
   ],
 };
 
@@ -28,13 +30,13 @@ const PLACEMENT_GROUPS = [
   {
     places: [3, 4],
     from: "Week 16 losers",
-    tree: { rows: 1, cols: [{ week: 17, games: [["G16", 1, 1]] }] },
+    tree: { rows: ["auto"], cols: [{ week: 17, games: [["G16", 1, 1]] }] },
   },
   {
     places: [5, 8],
     from: "Week 15 losers",
     tree: {
-      rows: 2,
+      rows: ["auto", "auto"],
       cols: [
         { week: 16, games: [["G11", 1, 1], ["G12", 2, 1]] },
         { week: 17, games: [["G17", 1, 1], ["G18", 2, 1]] },
@@ -45,7 +47,7 @@ const PLACEMENT_GROUPS = [
     places: [9, 12],
     from: "Week 14 losers, off in Week 15",
     tree: {
-      rows: 2,
+      rows: ["auto", "auto"],
       cols: [
         { week: 16, games: [["G13", 1, 1], ["G14", 2, 1]] },
         { week: 17, games: [["G19", 1, 1], ["G20", 2, 1]] },
@@ -204,11 +206,11 @@ function renderBracketView(resolved, seeds, bracketId, auto = {}) {
   const topLabel = bracketId === "losers" ? `${placeLabel(1 + off)} Place` : "Champion";
   const mainHtml = treeHtml("bracket-main", MAIN_TREE, (id) => box(id, { showBadge: false }), {
     lead: `
-      <div class="bracket-conf" style="grid-row:2 / span 4">AFC</div>
-      <div class="bracket-conf" style="grid-row:6 / span 4">NFC</div>`,
+      <div class="bracket-conf" style="grid-row:2 / span 2">AFC</div>
+      <div class="bracket-conf" style="grid-row:5 / span 2">NFC</div>`,
     tail: `
       <div class="bracket-week-head" style="grid-column:${MAIN_TREE.cols.length + 2};grid-row:1">${topLabel}</div>
-      <div class="bracket-champion ${final.winner ? "" : "empty"}" data-game="CHAMP" style="grid-column:${MAIN_TREE.cols.length + 2};grid-row:2 / span 8">
+      <div class="bracket-champion ${final.winner ? "" : "empty"}" data-game="CHAMP" style="grid-column:${MAIN_TREE.cols.length + 2};grid-row:2 / span ${MAIN_TREE.rows.length}">
         ${final.winner ? final.winner.name : "Week 17 winner"}
       </div>`,
   });
@@ -278,7 +280,7 @@ function treeHtml(id, tree, renderBox, { lead = "", tail = "", colMin = 164 } = 
     .filter(Boolean)
     .join(" ");
   return `
-    <div class="bracket-tree" id="${id}" style="grid-template-columns:${template};grid-template-rows:auto repeat(${tree.rows}, minmax(84px, auto));--cols:${nCols}">
+    <div class="bracket-tree" id="${id}" style="grid-template-columns:${template};grid-template-rows:auto ${tree.rows.join(" ")};--cols:${nCols}">
       <svg class="bracket-lines"></svg>
       ${lead}${cols}${tail}
     </div>`;
